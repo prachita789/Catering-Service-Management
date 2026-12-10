@@ -1,18 +1,24 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import api from "../api/axios";
 import toast from "react-hot-toast";
-import {
-  CalendarDays,
-  MapPin,
-  Users,
-  Eye,
-  XCircle,
-} from "lucide-react";
+import { CalendarDays, MapPin, Users, Eye, XCircle } from "lucide-react";
+
+const formatCurrency = (amount) => {
+  if (!Number.isFinite(amount) || amount < 0) {
+    return "Unavailable";
+  }
+
+  return `₹${amount.toLocaleString("en-IN", {
+    maximumFractionDigits: 2,
+  })}`;
+};
 
 const MyBookings = () => {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedBooking, setSelectedBooking] = useState(null);
+  const [cancellingId, setCancellingId] = useState(null);
+  const cancellationLock = useRef(false);
 
   // Fetch bookings
   const fetchBookings = useCallback(async () => {
@@ -33,21 +39,41 @@ const MyBookings = () => {
 
   // Cancel Booking
   const handleCancel = async (id) => {
-    if (!window.confirm("Are you sure you want to cancel this booking?")) return;
+    if (cancellationLock.current) return;
+
+    if (!window.confirm("Are you sure you want to cancel this booking?")) {
+      return;
+    }
+
+    cancellationLock.current = true;
+    setCancellingId(id);
 
     try {
       await api.delete(`/bookings/${id}`);
+
       toast.success("Booking cancelled successfully.");
-      fetchBookings();
+
+      setSelectedBooking((previous) =>
+        previous?._id === id ? { ...previous, status: "cancelled" } : previous,
+      );
+
+      await fetchBookings();
     } catch (err) {
       console.error(err.response?.data || err);
+
       toast.error(err.response?.data?.message || "Failed to cancel booking.");
+
+      if (err.response?.status === 409) {
+        await fetchBookings();
+      }
+    } finally {
+      cancellationLock.current = false;
+      setCancellingId(null);
     }
   };
 
   return (
     <>
-
       {/* Hero Section */}
       <section
         className="relative bg-cover bg-center h-[40vh] flex items-center justify-center"
@@ -97,12 +123,12 @@ const MyBookings = () => {
                         b.status === "pending"
                           ? "bg-yellow-100 text-yellow-700"
                           : b.status === "confirmed"
-                          ? "bg-green-100 text-green-700"
-                          : b.status === "cancelled"
-                          ? "bg-red-100 text-red-700"
-                          : b.status === "completed"
-                          ? "bg-blue-100 text-blue-700"
-                          : "bg-gray-200 text-gray-700"
+                            ? "bg-green-100 text-green-700"
+                            : b.status === "cancelled"
+                              ? "bg-red-100 text-red-700"
+                              : b.status === "completed"
+                                ? "bg-blue-100 text-blue-700"
+                                : "bg-gray-200 text-gray-700"
                       }`}
                     >
                       {b.status}
@@ -124,9 +150,9 @@ const MyBookings = () => {
                       {b.guests} Guests
                     </p>
 
-                    {/* 💵 Total Payment */}
+                    {/* Total Booking Value */}
                     <p className="flex items-center gap-2 font-semibold text-amber-700 mt-2">
-                      💵 Total: ₹{b.totalPrice || b.guests * 500}
+                      Total Booking Value: {formatCurrency(b.totalPrice)}
                     </p>
                   </div>
 
@@ -138,12 +164,16 @@ const MyBookings = () => {
                     >
                       <Eye className="w-4 h-4" /> View Details
                     </button>
-                    {b.status !== "cancelled" && (
+
+                    {(b.status === "pending" || b.status === "confirmed") && (
                       <button
                         onClick={() => handleCancel(b._id)}
-                        className="flex-1 py-2 rounded-lg bg-red-600 text-white font-medium hover:bg-red-700 transition flex items-center justify-center gap-2 cursor-pointer"
+                        disabled={cancellingId !== null}
+                        className="flex-1 py-2 rounded-lg bg-red-600 text-white font-medium hover:bg-red-700 transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        <XCircle className="w-4 h-4" /> Cancel
+                        <XCircle className="w-4 h-4" />
+
+                        {cancellingId === b._id ? "Cancelling..." : "Cancel"}
                       </button>
                     )}
                   </div>
@@ -183,24 +213,41 @@ const MyBookings = () => {
               <strong>Status:</strong> {selectedBooking.status}
             </p>
 
+            {/* Selected Menu */}
             <div className="mt-3">
               <strong>Selected Menu:</strong>
-              <ul className="list-disc pl-5 text-gray-700 text-sm">
-                {selectedBooking.menuIds?.length > 0 ? (
-                  selectedBooking.menuIds.map((m) => (
-                    <li key={m._id}>
-                      {m.title} – ₹{m.price}
+
+              {selectedBooking.menuSnapshot?.length > 0 ? (
+                <ul className="list-disc pl-5 text-gray-700 text-sm">
+                  {selectedBooking.menuSnapshot.map((item) => (
+                    <li key={item.menuId}>
+                      {item.title} – {formatCurrency(item.price)} / person
                     </li>
-                  ))
-                ) : (
-                  <li>No menu selected</li>
-                )}
-              </ul>
+                  ))}
+                </ul>
+              ) : (
+                <>
+                  <ul className="list-disc pl-5 text-gray-700 text-sm">
+                    {selectedBooking.menuIds?.length > 0 ? (
+                      selectedBooking.menuIds.map((item) => (
+                        <li key={item._id}>{item.title}</li>
+                      ))
+                    ) : (
+                      <li>Menu details unavailable</li>
+                    )}
+                  </ul>
+
+                  <p className="text-sm text-gray-500 mt-2">
+                    Historical dish prices are unavailable for this booking. Any
+                    dish names shown are from the current menu records.
+                  </p>
+                </>
+              )}
             </div>
 
-            {/* 💵 Total Price in Modal */}
+            {/* Total Booking Value */}
             <p className="text-gray-700 mt-3 font-semibold">
-              💵 Total Payment: ₹{selectedBooking.totalPrice || selectedBooking.guests * 500}
+              Total Booking Value: {formatCurrency(selectedBooking.totalPrice)}
             </p>
 
             {selectedBooking.notes && (
@@ -218,8 +265,6 @@ const MyBookings = () => {
           </div>
         </div>
       )}
-
-      
     </>
   );
 };

@@ -1,92 +1,163 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import api from "../api/axios";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 import { CalendarDays, MapPin, Users, ClipboardList } from "lucide-react";
+import { useMenuDraft } from "../context/MenuDraftContext";
 
 const BookingForm = () => {
   const navigate = useNavigate();
+
+  // Shared menu selection
+  const { menuIds, ready, canSelect, toggleDish, replaceMenuIds, clearDraft } =
+    useMenuDraft();
+
+  // Menu catalogue state
   const [menus, setMenus] = useState([]);
+  const [menuLoading, setMenuLoading] = useState(true);
+  const [menuError, setMenuError] = useState("");
+  const [retry, setRetry] = useState(0);
+
+  // Booking form state
   const [form, setForm] = useState({
     fullName: "",
     eventType: "",
     eventDate: "",
     venue: "",
     guests: "",
-    menuIds: [],
     notes: "",
   });
+
   const [loading, setLoading] = useState(false);
+  const submitLock = useRef(false);
 
-  // 🥘 Fetch Menus for selection
+  // Fetch currently available dishes
   useEffect(() => {
-    api
-      .get("/menus")
-      .then((res) => setMenus(res.data))
-      .catch((err) => console.error("Error fetching menus:", err));
-  }, []);
+    const controller = new AbortController();
 
-  // Handle input change
+    const fetchMenus = async () => {
+      try {
+        setMenuLoading(true);
+        setMenuError("");
+
+        const response = await api.get("/menus", {
+          params: {
+            available: true,
+          },
+          signal: controller.signal,
+        });
+
+        if (!Array.isArray(response.data)) {
+          throw new Error("Invalid menu response.");
+        }
+
+        if (!controller.signal.aborted) {
+          setMenus(response.data);
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error("Error fetching menus:", error);
+          setMenuError("Unable to load the menu. Please try again.");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setMenuLoading(false);
+        }
+      }
+    };
+
+    fetchMenus();
+
+    return () => controller.abort();
+  }, [retry]);
+
+  // Validate selections against the current catalogue
+  const catalogReady = !menuLoading && !menuError;
+
+  const availableIds = new Set(menus.map((menu) => menu._id));
+
+  const unavailableIds = catalogReady
+    ? menuIds.filter((id) => !availableIds.has(id))
+    : [];
+
+  const removeUnavailableDishes = () => {
+    replaceMenuIds(menuIds.filter((id) => availableIds.has(id)));
+  };
+
+  // Handle event details
   const handleChange = (e) => {
     const { name, value } = e.target;
+
     setForm((prev) => ({
-  ...prev,
-  [name]: name === "guests" ? Number(value) : value,
-}));
-
+      ...prev,
+      [name]: name === "guests" && value !== "" ? Number(value) : value,
+    }));
   };
 
-  // Handle menu checkbox selection
-  const handleMenuSelection = (menuId) => {
-    setForm((prev) => {
-      const alreadySelected = prev.menuIds.includes(menuId);
-      const updatedMenus = alreadySelected
-        ? prev.menuIds.filter((id) => id !== menuId)
-        : [...prev.menuIds, menuId];
-      return { ...prev, menuIds: updatedMenus };
-    });
-  };
+  // Submit booking
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
-  // 🧠 Submit booking
-const handleSubmit = async (e) => {
-  e.preventDefault();
-  setLoading(true);
+    if (submitLock.current || loading) return;
 
-  try {
-    if (form.menuIds.length === 0) {
-      toast.error("Please select at least one menu item");
-      setLoading(false);
+    if (!ready || !canSelect) {
+      toast.error("Your booking session is not ready.");
       return;
     }
 
-    const { data } = await api.post("/bookings", form);
+    if (!catalogReady) {
+      toast.error("Please load the menu before continuing.");
+      return;
+    }
 
-    toast.success("🎉 Booking confirmed! Your order has been created.", {
-      duration: 3000,
-    });
+    if (unavailableIds.length > 0) {
+      toast.error("Please remove unavailable dishes.");
+      return;
+    }
 
-    // ✅ Reset form after success
-    setForm({
-      fullName: "",
-      eventType: "",
-      eventDate: "",
-      venue: "",
-      guests: "",
-      menuIds: [],
-      notes: "",
-    });
+    if (menuIds.length === 0) {
+      toast.error("Please select at least one menu item.");
+      return;
+    }
 
-    // ✅ Redirect to Orders page
-    setTimeout(() => navigate("/orders"), 2500);
-  } catch (err) {
-    console.error("Backend error:", err.response?.data);
+    if (
+      !Number.isInteger(form.guests) ||
+      form.guests < 10 ||
+      form.guests > 1000
+    ) {
+      toast.error("Enter a guest count between 10 and 1000.");
+      return;
+    }
 
-    toast.error(err.response?.data?.message || "Something went wrong. Please try again.");
-  } finally {
-    setLoading(false);
-  }
-};
+    submitLock.current = true;
+    setLoading(true);
 
+    try {
+      await api.post("/bookings", {
+        ...form,
+        menuIds,
+      });
+
+      // Clear the draft only after successful submission
+      clearDraft();
+
+      toast.success(
+        "Booking request submitted successfully. Awaiting admin confirmation.",
+      );
+
+      navigate("/my-bookings", { replace: true });
+    } catch (error) {
+      console.error("Booking submission failed:", error);
+
+      toast.error(
+        error.response?.data?.message ||
+          "Something went wrong. Please try again.",
+      );
+    } finally {
+      submitLock.current = false;
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="bg-[#fffaf5] min-h-screen text-gray-800">
@@ -101,7 +172,8 @@ const handleSubmit = async (e) => {
         <div className="text-center text-white max-w-2xl px-4">
           <h1 className="text-4xl font-bold mb-3">Plan Your Perfect Event</h1>
           <p className="text-lg text-gray-200">
-            Fill in your details below and we’ll craft a memorable experience for you.
+            Fill in your details below and we’ll craft a memorable experience
+            for you.
           </p>
         </div>
       </section>
@@ -126,8 +198,6 @@ const handleSubmit = async (e) => {
               className="w-full border border-gray-300 px-4 py-3 rounded-lg focus:ring-2 focus:ring-amber-500 focus:outline-none"
             />
           </div>
-
-          
 
           {/* Event Type */}
           <div>
@@ -195,35 +265,119 @@ const handleSubmit = async (e) => {
               placeholder="e.g. 100"
               required
               min="10"
+              max="1000"
+              step="1"
               className="w-full border border-gray-300 px-4 py-3 rounded-lg focus:ring-2 focus:ring-amber-500 focus:outline-none"
             />
           </div>
 
           {/* Select Menus */}
-          <div>
-            <label className="font-medium mb-3 flex items-center gap-2">
-              <ClipboardList className="w-5 h-5 text-amber-600" />
+          <fieldset disabled={loading || !ready || !canSelect}>
+            <legend className="form-label flex items-center gap-2 mb-3">
+              <ClipboardList
+                className="w-5 h-5 text-secondary"
+                aria-hidden="true"
+              />
               Select Menu Items
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {menus.map((menu) => (
-                <label
-                  key={menu._id}
-                  className="flex items-center gap-3 bg-amber-50 px-4 py-2 rounded-lg cursor-pointer hover:bg-amber-100"
+            </legend>
+
+            {/* Loading State */}
+            {menuLoading && (
+              <p className="muted-text py-4" role="status">
+                Loading available dishes...
+              </p>
+            )}
+
+            {/* Error State */}
+            {!menuLoading && menuError && (
+              <div className="surface-card card-padding">
+                <p className="body-text mb-3" role="alert">
+                  {menuError}
+                </p>
+
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() => setRetry((prev) => prev + 1)}
                 >
-                  <input
-                    type="checkbox"
-                    checked={form.menuIds.includes(menu._id)}
-                    onChange={() => handleMenuSelection(menu._id)}
-                    className="text-amber-600 focus:ring-amber-500"
-                  />
-                  <span className="text-sm font-medium text-gray-800">
-                    {menu.title} – ₹{menu.price}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </div>
+                  Try Again
+                </button>
+              </div>
+            )}
+
+            {/* Unavailable Selection Warning */}
+            {catalogReady && unavailableIds.length > 0 && (
+              <div className="highlight-card card-padding mb-4">
+                <p className="body-text mb-3" role="alert">
+                  Some of your selected dishes are no longer available. Please
+                  remove them before submitting your booking.
+                </p>
+
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={removeUnavailableDishes}
+                >
+                  Remove unavailable dishes
+                </button>
+              </div>
+            )}
+
+            {/* Empty State */}
+            {catalogReady && menus.length === 0 && (
+              <p className="muted-text py-4">
+                No dishes are currently available.
+              </p>
+            )}
+
+            {/* Selected Count */}
+            {catalogReady && menus.length > 0 && (
+              <p
+                className="text-secondary text-sm font-medium mb-4"
+                role="status"
+              >
+                {menuIds.length} {menuIds.length === 1 ? "dish" : "dishes"}{" "}
+                selected
+              </p>
+            )}
+
+            {/* Available Menu Items */}
+            {catalogReady && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {menus.map((menu) => {
+                  const selected = menuIds.includes(menu._id);
+
+                  return (
+                    <label
+                      key={menu._id}
+                      className={`flex items-center gap-3 border px-4 py-3 rounded-lg cursor-pointer transition-colors motion-reduce:transition-none ${
+                        selected
+                          ? "bg-secondary-light border-secondary"
+                          : "bg-surface border-outline hover:border-secondary"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selected}
+                        onChange={() => toggleDish(menu._id)}
+                        className="w-4 h-4 shrink-0 accent-secondary"
+                      />
+
+                      <span className="min-w-0">
+                        <span className="block text-sm font-medium text-ink">
+                          {menu.title}
+                        </span>
+
+                        <span className="block text-sm text-primary">
+                          ₹{menu.price.toLocaleString("en-IN")} / guest
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+          </fieldset>
 
           {/* Notes */}
           <div>
@@ -241,10 +395,17 @@ const handleSubmit = async (e) => {
           {/* Submit Button */}
           <button
             type="submit"
-            disabled={loading}
-            className="w-full bg-amber-700 text-white py-3 rounded-lg font-semibold hover:bg-amber-800 transition"
+            disabled={
+              loading ||
+              !ready ||
+              !canSelect ||
+              !catalogReady ||
+              unavailableIds.length > 0 ||
+              menuIds.length === 0
+            }
+            className="btn btn-primary w-full"
           >
-            {loading ? "Submitting..." : "Submit Booking"}
+            {loading ? "Submitting..." : "Submit Booking Request"}
           </button>
         </form>
       </main>

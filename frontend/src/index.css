@@ -1,10 +1,182 @@
-@import "tailwindcss";
 
+@import "tailwindcss";
+@import "@fontsource-variable/playfair-display";
+@import "@fontsource-variable/inter";
+
+
+@theme {
+  /* Primary — Terracotta */
+  --color-primary: #A44D36;
+  --color-primary-dark: #803B2A;
+  --color-primary-light: #F4E5DE;
+
+  /* Secondary — Sage Green */
+  --color-secondary: #536B50;
+  --color-secondary-dark: #3D513B;
+  --color-secondary-light: #E8EBDD;
+
+  /* Background and surfaces */
+  --color-canvas: #FCF9F4;
+  --color-surface: #FFFFFF;
+
+  /* Text and borders */
+  --color-ink: #382F29;
+  --color-muted: #756B62;
+  --color-outline: #E5D9CB;
+
+  /* Typography */
+--font-heading: "Playfair Display Variable", Georgia, serif;
+--font-sans: "Inter Variable", sans-serif;
+}
+
+/* Global base styles */
+@layer base {
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+  }
+}
+
+/* Typography system */
+@layer components {
+  .hero-heading {
+    @apply font-heading text-4xl md:text-5xl lg:text-6xl
+      font-bold leading-tight tracking-tight;
+  }
+
+  .page-heading {
+    @apply font-heading text-3xl md:text-4xl lg:text-5xl
+      font-bold leading-tight;
+  }
+
+  .section-heading {
+    @apply font-heading text-2xl md:text-3xl lg:text-4xl
+      font-semibold leading-tight;
+  }
+
+  .card-heading {
+    @apply font-sans text-lg md:text-xl font-semibold;
+  }
+
+  .body-text {
+    @apply font-sans text-base leading-relaxed text-ink;
+  }
+
+  .muted-text {
+    @apply font-sans text-sm leading-relaxed text-muted;
+  }
+}
+
+/* Layout and spacing system */
+@layer components {
+  .page-container {
+    @apply w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  .section-spacing {
+    @apply py-10 sm:py-14 lg:py-20;
+  }
+
+  .page-spacing {
+    @apply py-8 sm:py-10 lg:py-12;
+  }
+}
+
+/* Button system */
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2
+      min-h-11 px-5 py-2.5 rounded-lg
+      font-sans text-sm font-medium
+      transition-colors duration-200
+      disabled:opacity-50 disabled:cursor-not-allowed
+      motion-reduce:transition-none;
+  }
+
+  .btn-primary {
+    @apply bg-primary text-white hover:bg-primary-dark;
+  }
+
+  .btn-secondary {
+    @apply bg-secondary text-white hover:bg-secondary-dark;
+  }
+
+  .btn-outline {
+    @apply border border-primary text-primary
+      hover:bg-primary-light;
+  }
+
+  .btn-danger {
+    @apply border border-red-200 bg-red-50 text-red-700
+      hover:bg-red-100;
+  }
+}
+
+
+/* Form system */
+@layer components {
+  .form-label {
+    @apply block mb-2 text-sm font-medium text-ink;
+  }
+
+  .form-input {
+    @apply w-full min-h-11 px-4 py-3
+      rounded-lg border border-muted/70
+      bg-surface text-base text-ink
+      placeholder:text-muted
+      transition-colors duration-200
+      focus:border-secondary
+      focus-visible:outline-2
+      focus-visible:outline-secondary
+      focus-visible:outline-offset-2
+      disabled:bg-secondary-light
+      disabled:opacity-60
+      disabled:cursor-not-allowed
+      motion-reduce:transition-none;
+  }
+
+  .form-error {
+    @apply mt-1.5 text-sm text-red-700;
+  }
+
+  .form-input-error {
+    @apply border-red-600;
+  }
+
+  .form-helper {
+    @apply mt-1.5 text-sm text-muted;
+  }
+}
+
+/* Card system */
+@layer components {
+  .surface-card {
+    @apply bg-surface border border-outline
+      rounded-xl shadow-sm;
+  }
+
+  .card-padding {
+    @apply p-4 sm:p-6;
+  }
+
+  .interactive-card {
+    @apply transition-shadow duration-200
+      hover:shadow-md
+      motion-reduce:transition-none;
+  }
+
+  .highlight-card {
+    @apply bg-secondary-light
+      border border-secondary/20 rounded-xl;
+  }
+}
+
+/* fade-in animation */
 @keyframes fadeIn {
   0% {
     opacity: 0;
     transform: translateY(20px);
   }
+
   100% {
     opacity: 1;
     transform: translateY(0);
@@ -15,5 +187,30 @@
   animation: fadeIn 0.6s ease-out;
 }
 
+/* Cursor and keyboard focus styling */
+@layer base {
+  a,
+  button {
+    cursor: pointer;
+  }
 
-a, button { cursor: pointer; }
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-secondary);
+    outline-offset: 4px;
+  }
+}
+
+/* Accessibility — reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fadeIn {
+    animation: none;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+}

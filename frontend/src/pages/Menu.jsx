@@ -1,448 +1,838 @@
-import React, { useEffect, useState, useMemo, useCallback } from "react";
+import React, {
+  useEffect,
+  useState,
+  useMemo,
+  useCallback,
+} from "react";
+
 import api from "../api/axios";
-import { Swiper, SwiperSlide } from "swiper/react";
-import "swiper/css";
-import "swiper/css/pagination";
-import { Pagination, Autoplay } from "swiper/modules";
-import { Search, ChevronLeft, ChevronRight, UtensilsCrossed, X, Leaf, Drumstick, Tag, IndianRupee } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
 
-// ── Veg / Non-Veg badge helper ────────────────────────────────
-function DietBadge({ category }) {
-  const nonVeg = category?.toLowerCase().includes("non-veg");
-  return (
-    <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${
-      nonVeg ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700"
-    }`}>
-      {nonVeg
-        ? <Drumstick className="w-3 h-3" />
-        : <Leaf className="w-3 h-3" />}
-      {nonVeg ? "Non-Veg" : "Veg"}
-    </span>
-  );
-}
+import {
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  UtensilsCrossed,
+  X,
+  Tag,
+  WifiOff,
+  RefreshCw,
+} from "lucide-react";
 
-// ── Dish Detail Modal ─────────────────────────────────────────
-function DishModal({ dish, similar, onClose, onBook }) {
-  // Close on backdrop click
-  const handleBackdrop = (e) => { if (e.target === e.currentTarget) onClose(); };
-  // Close on Escape key
-  useEffect(() => {
-    const handler = (e) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [onClose]);
-
-  // Prevent body scroll while modal open
-  useEffect(() => {
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = ""; };
-  }, []);
-
-  return (
-    <div
-      onClick={handleBackdrop}
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
-    >
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto animate-fadeIn">
-
-        {/* ── Hero image ── */}
-        <div className="relative">
-          <img
-            src={dish.image || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800&q=80"}
-            alt={dish.title}
-            className="w-full h-64 object-cover rounded-t-2xl"
-            onError={(e) => { e.target.src = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800&q=80"; }}
-          />
-          {/* Close button */}
-          <button
-            onClick={onClose}
-            className="absolute top-3 right-3 bg-white/90 hover:bg-white text-gray-700 rounded-full p-1.5 shadow transition cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-          {/* Price tag on image */}
-          <div className="absolute bottom-3 left-3 bg-amber-700 text-white px-3 py-1.5 rounded-full font-bold text-sm shadow flex items-center gap-1">
-            <IndianRupee className="w-3.5 h-3.5" /> {dish.price}
-          </div>
-        </div>
-
-        {/* ── Content ── */}
-        <div className="p-6">
-
-          {/* Title + badges */}
-          <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
-            <h2 className="text-2xl font-bold text-gray-800">{dish.title}</h2>
-            <div className="flex items-center gap-2 flex-wrap">
-              <DietBadge category={dish.category} />
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-700">
-                <Tag className="w-3 h-3" /> {dish.category}
-              </span>
-            </div>
-          </div>
-
-          {/* Full description */}
-          <p className="text-gray-600 text-sm leading-relaxed mb-5">
-            {dish.description || "A delicious dish prepared with the finest ingredients by our expert chefs, crafted especially for your special event."}
-          </p>
-
-          {/* Allergen / dietary info */}
-          <div className="bg-amber-50 border border-amber-100 rounded-xl p-4 mb-5">
-            <p className="text-sm font-semibold text-amber-800 mb-2">🌿 Dietary Information</p>
-            <div className="flex flex-wrap gap-2 text-xs text-gray-600">
-              {dish.category?.toLowerCase().includes("non-veg") ? (
-                <>
-                  <span className="bg-red-100 text-red-700 px-2 py-1 rounded-full font-medium">🥩 Contains Meat</span>
-                  <span className="bg-orange-100 text-orange-700 px-2 py-1 rounded-full font-medium">⚠️ Not suitable for vegetarians</span>
-                </>
-              ) : (
-                <>
-                  <span className="bg-green-100 text-green-700 px-2 py-1 rounded-full font-medium">🌱 100% Vegetarian</span>
-                  <span className="bg-blue-100 text-blue-700 px-2 py-1 rounded-full font-medium">✓ No meat products</span>
-                </>
-              )}
-              <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-full font-medium">🍽️ Freshly prepared</span>
-              <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-full font-medium">👨‍🍳 Made to order</span>
-            </div>
-          </div>
-
-          {/* Add to Booking CTA */}
-          <button
-            onClick={onBook}
-            className="w-full bg-amber-700 hover:bg-amber-800 text-white py-3 rounded-xl font-semibold text-base transition cursor-pointer shadow-md hover:shadow-lg"
-          >
-            Add to Booking →
-          </button>
-
-          {/* ── Similar dishes ── */}
-          {similar.length > 0 && (
-            <div className="mt-6">
-              <p className="text-sm font-semibold text-gray-700 mb-3">Similar Dishes</p>
-              <div className="flex gap-3 overflow-x-auto pb-1">
-                {similar.map((s) => (
-                  <button
-                    key={s._id}
-                    onClick={() => onBook(s)}
-                    className="shrink-0 w-32 text-left group cursor-pointer"
-                    title={s.title}
-                  >
-                    <img
-                      src={s.image || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200&q=80"}
-                      alt={s.title}
-                      className="w-32 h-24 object-cover rounded-xl group-hover:scale-105 transition-transform duration-200"
-                      onError={(e) => { e.target.src = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200&q=80"; }}
-                    />
-                    <p className="text-xs font-medium text-gray-700 mt-1.5 line-clamp-1 group-hover:text-amber-700 transition">{s.title}</p>
-                    <p className="text-xs text-amber-600 font-bold">₹{s.price}</p>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
+import { useMenuDraft } from "../context/MenuDraftContext";
+import DishImage from "../components/DishImage";
+import MenuSelectionSummary from "../components/MenuSelectionSummary";
 
 const ITEMS_PER_PAGE = 6;
 
-const CATEGORIES = [
-  "All", "Starters", "Main Course", "Rice & Biryani",
-  "Breads & Dal", "Desserts", "Beverages", "Non-Veg Specials",
-];
+// ── Select Dish Button ─────────────────────────
 
-const heroImages = [
-  { url: "https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=1600&q=80", title: "Exquisite Wedding Catering", subtitle: "Curated menus for your special day" },
-  { url: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1600&q=80", title: "Corporate Events Made Memorable", subtitle: "Professional catering for conferences & meetings" },
-  { url: "https://images.unsplash.com/photo-1591943938734-a3dfc7e70dca?auto=format&fit=crop&w=1600&q=80", title: "Birthday Parties Full of Flavor", subtitle: "Colorful, fun menus for every celebration" },
-  { url: "https://images.unsplash.com/photo-1646781652500-40015cee4917?auto=format&fit=crop&w=1600&q=80", title: "Outdoor Catering with Elegance", subtitle: "Garden buffets, BBQs, and private dinners" },
-];
+function SelectDishButton({ dish, selected, onToggle }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      aria-label={`Select ${dish.title}`}
+      onClick={() => onToggle(dish._id)}
+      className={`btn w-full ${
+        selected ? "btn-secondary" : "btn-primary"
+      }`}
+    >
+      <span aria-hidden="true">
+        {selected ? "✓" : "+"}
+      </span>
 
-// ── Skeleton card for loading state ──────────────────────────
+      {selected ? "Selected" : "Select dish"}
+    </button>
+  );
+}
+
+// ── Dish Detail Modal ─────────────────────────
+
+function DishModal({
+  dish,
+  similar,
+  onClose,
+  onViewDish,
+  canSelect,
+  selected,
+  onToggle,
+}) {
+  const dialogRef = React.useRef(null);
+  const closeButtonRef = React.useRef(null);
+
+  // Open modal and restore focus when closed
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    const previousFocus = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+
+    dialog.showModal();
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      dialog.close();
+      document.body.style.overflow = previousOverflow;
+
+      if (
+        previousFocus instanceof HTMLElement &&
+        previousFocus.isConnected
+      ) {
+        previousFocus.focus({ preventScroll: true });
+      }
+    };
+  }, []);
+
+  // Reset scroll and focus when viewing another dish
+  useEffect(() => {
+    dialogRef.current.scrollTop = 0;
+    closeButtonRef.current?.focus({
+      preventScroll: true,
+    });
+  }, [dish._id]);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="dish-modal-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 m-auto w-[92vw] max-w-4xl max-h-[90dvh] overflow-y-auto rounded-2xl bg-surface text-ink p-0 shadow-xl backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+    >
+      <div>
+        {/* Modal Header */}
+        <div className="sticky top-0 z-10 bg-surface border-b border-outline flex items-center justify-between px-5 sm:px-6 py-3">
+          <p className="text-secondary text-xs uppercase tracking-widest font-semibold">
+            Dish Details
+          </p>
+
+          <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close dish details"
+            className="w-11 h-11 flex items-center justify-center rounded-full bg-secondary-light text-ink hover:bg-primary hover:text-white transition-colors motion-reduce:transition-none"
+          >
+            <X
+              className="w-5 h-5"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+
+        {/* Main Dish Details */}
+        <div className="p-5 sm:p-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 items-center">
+            {/* Dish Image */}
+            <div className="aspect-3/2 rounded-xl overflow-hidden bg-secondary-light">
+              <DishImage
+                src={dish.image}
+                alt={dish.title}
+                className="w-full h-full object-contain"
+              />
+            </div>
+
+            {/* Dish Information */}
+            <div className="min-w-0">
+              <div className="inline-flex items-center gap-1.5 bg-secondary-light text-secondary rounded-full px-3 py-1.5 text-xs font-semibold mb-4">
+                <Tag
+                  className="w-3.5 h-3.5"
+                  aria-hidden="true"
+                />
+
+                {dish.category}
+              </div>
+
+              <h2
+                id="dish-modal-title"
+                className="font-heading text-2xl sm:text-3xl font-semibold text-ink mb-3"
+              >
+                {dish.title}
+              </h2>
+
+              <p className="text-primary text-2xl font-semibold mb-4">
+                ₹{dish.price.toLocaleString("en-IN")}
+
+                <span className="text-sm font-normal text-muted">
+                  {" "}/ guest
+                </span>
+              </p>
+
+              <p className="body-text text-muted mb-6">
+                {dish.description ||
+                  "Description unavailable."}
+              </p>
+
+              {canSelect && (
+                <SelectDishButton
+                  dish={dish}
+                  selected={selected}
+                  onToggle={onToggle}
+                />
+              )}
+            </div>
+          </div>
+
+          {/* Similar Dishes */}
+          {similar.length > 0 && (
+            <section className="mt-6 pt-6 border-t border-outline">
+              <h3 className="font-heading text-xl font-semibold text-ink mb-4">
+                You May Also Like
+              </h3>
+
+              <div className="flex gap-3 sm:gap-4 overflow-x-auto p-1 pb-3">
+                {similar.map((s) => (
+                  <button
+                    key={s._id}
+                    type="button"
+                    onClick={() => onViewDish(s)}
+                    aria-label={`View details for ${s.title}`}
+                    className="shrink-0 w-36 sm:w-40 text-left group surface-card overflow-hidden hover:border-primary transition-colors motion-reduce:transition-none"
+                  >
+                    <DishImage
+                      src={s.image}
+                      alt={s.title}
+                      className="w-full h-24 object-cover"
+                    />
+
+                    <div className="p-3">
+                      <p className="text-xs font-semibold text-ink line-clamp-2 group-hover:text-primary">
+                        {s.title}
+                      </p>
+
+                      <p className="text-sm text-primary font-semibold mt-2">
+                        ₹{s.price.toLocaleString("en-IN")}
+
+                        <span className="text-xs font-normal text-muted">
+                          {" "}/ guest
+                        </span>
+                      </p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
+// ── Loading Skeleton ─────────────────────────
+
 function SkeletonCard() {
   return (
-    <div className="bg-white rounded-xl shadow-md overflow-hidden animate-pulse">
-      <div className="h-56 bg-gray-200" />
-      <div className="p-5 space-y-3">
-        <div className="h-4 bg-gray-200 rounded w-3/4" />
-        <div className="h-3 bg-gray-200 rounded w-full" />
-        <div className="h-3 bg-gray-200 rounded w-2/3" />
-        <div className="flex justify-between mt-2">
-          <div className="h-5 bg-gray-200 rounded w-16" />
-          <div className="h-8 bg-gray-200 rounded w-24" />
-        </div>
+    <div
+      className="surface-card overflow-hidden animate-pulse motion-reduce:animate-none"
+      aria-hidden="true"
+    >
+      <div className="aspect-4/3 bg-secondary-light" />
+
+      <div className="card-padding space-y-4">
+        <div className="h-3 w-20 bg-secondary-light rounded" />
+
+        <div className="h-5 w-3/4 bg-outline rounded" />
+
+        <div className="h-3 w-full bg-outline rounded" />
+
+        <div className="h-3 w-2/3 bg-outline rounded" />
+
+        <div className="h-6 w-16 bg-primary-light rounded" />
+
+        <div className="h-11 w-full bg-primary-light rounded-lg" />
       </div>
     </div>
   );
 }
 
-const Menu = () => {
-  const navigate = useNavigate();
-  const [menus,          setMenus]          = useState([]);
-  const [loading,        setLoading]        = useState(true);
-  const [error,          setError]          = useState(null);
-  const [activeCategory, setActiveCategory] = useState("All");
-  const [searchQuery,    setSearchQuery]    = useState("");
-  const [currentPage,    setCurrentPage]    = useState(1);
-  const [selectedDish,   setSelectedDish]   = useState(null);
+// ── Menu Page ─────────────────────────
 
-  // Similar dishes — same category, excluding current
+const Menu = () => {
+  const {
+    menuIds,
+    canSelect,
+    toggleDish,
+    removeDish,
+    replaceMenuIds,
+    clearDraft,
+  } = useMenuDraft();
+
+  // Catalogue state
+  const [menus, setMenus] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [retry, setRetry] = useState(0);
+
+  // Search, filters and pagination
+  const [activeCategory, setActiveCategory] =
+    useState("All");
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+
+  // Dish details modal
+  const [selectedDish, setSelectedDish] =
+    useState(null);
+
+  // Dynamic categories
+  const categories = useMemo(() => {
+    const uniqueCategories = [
+      ...new Set(
+        menus
+          .map((dish) => dish.category?.trim())
+          .filter(Boolean)
+      ),
+    ];
+
+    return ["All", ...uniqueCategories.sort()];
+  }, [menus]);
+
+  // Similar dishes
   const similarDishes = useMemo(() => {
     if (!selectedDish) return [];
+
     return menus
-      .filter((m) => m.category === selectedDish.category && m._id !== selectedDish._id)
+      .filter(
+        (dish) =>
+          dish.category === selectedDish.category &&
+          dish._id !== selectedDish._id
+      )
       .slice(0, 5);
   }, [selectedDish, menus]);
 
-  const openDish  = useCallback((dish) => setSelectedDish(dish), []);
-  const closeDish = useCallback(() => setSelectedDish(null), []);
-  const goBooking = useCallback(() => { closeDish(); navigate("/booking"); }, [closeDish, navigate]);
-
-  // Fetch menus
-  useEffect(() => {
-    let mounted = true;
-    setLoading(true);
-    setError(null);
-    api.get("/menus")
-      .then((res) => { if (mounted) { setMenus(res.data || []); setLoading(false); } })
-      .catch(() => { if (mounted) { setError("Failed to load menu. Please try again."); setLoading(false); } });
-    return () => { mounted = false; };
+  const openDish = useCallback((dish) => {
+    setSelectedDish(dish);
   }, []);
 
-  // Reset to page 1 when filter/search changes
-  useEffect(() => { setCurrentPage(1); }, [activeCategory, searchQuery]);
+  const closeDish = useCallback(() => {
+    setSelectedDish(null);
+  }, []);
 
-  // Filter + search (client-side on fetched data)
+  // Fetch available dishes
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchMenus = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+
+        const response = await api.get("/menus", {
+          params: {
+            available: true,
+          },
+          signal: controller.signal,
+        });
+
+        if (!Array.isArray(response.data)) {
+          throw new Error("Invalid menu response");
+        }
+
+        if (!controller.signal.aborted) {
+          setMenus(response.data);
+          setCurrentPage(1);
+        }
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          console.error(
+            "Error fetching menus:",
+            err
+          );
+
+          setError(
+            "Something went wrong while loading our dishes. Please try again."
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchMenus();
+
+    return () => controller.abort();
+  }, [retry]);
+
+  // Reset page when search or category changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeCategory, searchQuery]);
+
+  // Search and category filtering
   const filtered = useMemo(() => {
-    let result = menus;
-    if (activeCategory !== "All") result = result.filter((m) => m.category === activeCategory);
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      result = result.filter(
-        (m) => m.title?.toLowerCase().includes(q) || m.description?.toLowerCase().includes(q)
-      );
-    }
-    return result;
+    const query = searchQuery.trim().toLowerCase();
+
+    return menus.filter((dish) => {
+      const matchesCategory =
+        activeCategory === "All" ||
+        dish.category?.trim() === activeCategory;
+
+      const matchesSearch =
+        !query ||
+        dish.title?.toLowerCase().includes(query) ||
+        dish.description
+          ?.toLowerCase()
+          .includes(query);
+
+      return matchesCategory && matchesSearch;
+    });
   }, [menus, activeCategory, searchQuery]);
 
   // Pagination
-  const totalPages  = Math.ceil(filtered.length / ITEMS_PER_PAGE);
-  const paginated   = filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
+  const totalPages = Math.ceil(
+    filtered.length / ITEMS_PER_PAGE
+  );
 
-  const goToPage = (p) => {
-    setCurrentPage(p);
-    document.getElementById("menu-section")?.scrollIntoView({ behavior: "smooth" });
+  const paginated = filtered.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  );
+
+  const goToPage = (page) => {
+    if (
+      page < 1 ||
+      page > totalPages ||
+      page === currentPage
+    ) {
+      return;
+    }
+
+    setCurrentPage(page);
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    document
+      .getElementById("menu-section")
+      ?.scrollIntoView({
+        behavior: prefersReducedMotion
+          ? "instant"
+          : "smooth",
+        block: "start",
+      });
   };
 
   return (
-    <div className="bg-[#fffaf5] min-h-screen text-gray-800">
+    <div className="bg-canvas min-h-screen text-ink">
+      {/* ── Catalogue Header ── */}
 
-      {/* ── HERO CAROUSEL ── */}
-      <div className="relative">
-        <Swiper
-          modules={[Pagination, Autoplay]}
-          pagination={{ clickable: true }}
-          autoplay={{ delay: 3500, disableOnInteraction: false }}
-          loop={true}
-          className="h-[70vh]"
-        >
-          {heroImages.map((h, i) => (
-            <SwiperSlide key={i}>
-              <div
-                className="h-[70vh] bg-cover bg-center flex items-center justify-center"
-                style={{ backgroundImage: `linear-gradient(rgba(0,0,0,0.45),rgba(0,0,0,0.45)),url(${h.url})` }}
-              >
-                <div className="text-center text-white px-6 max-w-3xl">
-                  <h1 className="text-3xl md:text-5xl font-bold mb-3">{h.title}</h1>
-                  <p className="text-md md:text-lg">{h.subtitle}</p>
-                  <a href="#menu-section" className="inline-block mt-6 bg-amber-700 hover:bg-amber-800 text-white px-6 py-3 rounded-lg font-semibold transition cursor-pointer">
-                    Explore Menu
-                  </a>
-                </div>
-              </div>
-            </SwiperSlide>
-          ))}
-        </Swiper>
-      </div>
+      <section className="border-b border-outline">
+        <div className="page-container py-8 sm:py-10">
+          <p className="text-secondary text-xs uppercase tracking-widest font-semibold mb-3">
+            Curate your celebration
+          </p>
 
-      {/* ── SEARCH + FILTERS ── */}
-      <div id="menu-section" className="max-w-6xl mx-auto px-4 mt-10 space-y-5">
+          <h1 className="page-heading mb-3">
+            Explore our menu.
+          </h1>
 
-        {/* Search bar */}
-        <div className="relative max-w-md mx-auto">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+          <p className="body-text text-muted max-w-2xl">
+            {canSelect
+              ? "Discover dishes and build a menu for your occasion."
+              : "Discover dishes for your next occasion."}
+          </p>
+        </div>
+      </section>
+
+      {/* ── Search and Category Filters ── */}
+
+      <section
+        id="menu-section"
+        className="page-container pt-6 sm:pt-8 scroll-mt-20"
+      >
+        {/* Search Bar */}
+        <div className="relative max-w-xl mb-5">
+          <label
+            htmlFor="dish-search"
+            className="sr-only"
+          >
+            Search dishes
+          </label>
+
+          <Search
+            className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-secondary pointer-events-none"
+            aria-hidden="true"
+          />
+
           <input
+            id="dish-search"
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setCurrentPage(1);
+            }}
             placeholder="Search dishes..."
-            className="w-full pl-11 pr-4 py-3 rounded-full border border-amber-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-400 text-sm"
+            className="form-input pl-12 pr-12"
           />
+
           {searchQuery && (
             <button
-              onClick={() => setSearchQuery("")}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
-            >✕</button>
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                setCurrentPage(1);
+              }}
+              aria-label="Clear search"
+              className="absolute right-1 top-1/2 -translate-y-1/2 min-h-11 min-w-11 inline-flex items-center justify-center text-muted hover:text-primary"
+            >
+              <X
+                className="w-5 h-5"
+                aria-hidden="true"
+              />
+            </button>
           )}
         </div>
 
-        {/* Category pills */}
-        <div className="flex flex-wrap justify-center gap-3">
-          {CATEGORIES.map((cat) => (
+        {/* Dynamic Categories */}
+        <div
+          role="group"
+          aria-label="Filter dishes by category"
+          className="flex flex-wrap gap-2 mb-5"
+        >
+          {categories.map((category) => (
             <button
-              key={cat}
-              onClick={() => setActiveCategory(cat)}
-              className={`px-4 py-2 rounded-full text-sm font-medium transition cursor-pointer ${
-                activeCategory === cat
-                  ? "bg-amber-700 text-white shadow-sm"
-                  : "bg-amber-100 text-amber-800 hover:bg-amber-200"
+              key={category}
+              type="button"
+              onClick={() => {
+                setActiveCategory(category);
+                setCurrentPage(1);
+              }}
+              aria-pressed={
+                activeCategory === category
+              }
+              className={`btn border ${
+                activeCategory === category
+                  ? "bg-primary text-white border-primary"
+                  : "bg-surface text-ink border-outline hover:border-secondary hover:bg-secondary-light"
               }`}
             >
-              {cat}
+              {category}
             </button>
           ))}
         </div>
 
-        {/* Results count */}
+        {/* Results Count */}
         {!loading && !error && (
-          <p className="text-center text-sm text-gray-400">
+          <p
+            role="status"
+            className="text-sm text-muted border-t border-outline pt-4"
+          >
             {filtered.length === 0
-              ? "No dishes found"
-              : `Showing ${(currentPage - 1) * ITEMS_PER_PAGE + 1}–${Math.min(currentPage * ITEMS_PER_PAGE, filtered.length)} of ${filtered.length} dishes`}
+              ? "No matching dishes found"
+              : `Showing ${
+                  (currentPage - 1) *
+                    ITEMS_PER_PAGE +
+                  1
+                }–${Math.min(
+                  currentPage * ITEMS_PER_PAGE,
+                  filtered.length
+                )} of ${filtered.length} dishes`}
           </p>
         )}
-      </div>
+      </section>
 
-      {/* ── MENU GRID ── */}
-      <main className="max-w-6xl mx-auto py-10 px-6">
-        <h2 className="text-3xl font-bold text-center text-gray-800 mb-8">
-          Our <span className="text-amber-700">Signature Dishes</span>
+      {/* ── Menu Grid ── */}
+
+      <section
+        className="page-container pt-5 pb-10 sm:pb-14"
+        aria-labelledby="dishes-heading"
+      >
+        <h2
+          id="dishes-heading"
+          className="sr-only"
+        >
+          {activeCategory === "All"
+            ? "Available dishes"
+            : activeCategory}
         </h2>
 
-        {/* Loading skeletons */}
+        {/* Loading State */}
         {loading && (
-          <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-8">
-            {Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
+          <div role="status">
+            <span className="sr-only">
+              Loading menu dishes...
+            </span>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {Array.from({
+                length: ITEMS_PER_PAGE,
+              }).map((_, i) => (
+                <SkeletonCard key={i} />
+              ))}
+            </div>
           </div>
         )}
 
-        {/* Error state */}
+        {/* Error State */}
         {!loading && error && (
-          <div className="text-center py-20">
-            <UtensilsCrossed className="w-14 h-14 text-amber-200 mx-auto mb-4" />
-            <p className="text-gray-500 text-lg mb-4">{error}</p>
-            <button
-              onClick={() => window.location.reload()}
-              className="bg-amber-700 text-white px-6 py-2 rounded-lg hover:bg-amber-800 transition cursor-pointer"
+          <div className="text-center py-16 md:py-20 px-5">
+            <div className="w-20 h-20 bg-secondary-light rounded-full flex items-center justify-center mx-auto mb-6">
+              <WifiOff
+                className="w-9 h-9 text-secondary"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+            </div>
+
+            <h3 className="section-heading mb-3">
+              Unable to Load Menu
+            </h3>
+
+            <p
+              role="alert"
+              className="body-text text-muted max-w-md mx-auto mb-6"
             >
+              {error}
+            </p>
+
+            <button
+              type="button"
+              onClick={() =>
+                setRetry((prev) => prev + 1)
+              }
+              className="btn btn-primary"
+            >
+              <RefreshCw
+                className="w-4 h-4"
+                aria-hidden="true"
+              />
+
               Try Again
             </button>
           </div>
         )}
 
-        {/* Empty state */}
-        {!loading && !error && filtered.length === 0 && (
-          <div className="text-center py-20">
-            <UtensilsCrossed className="w-14 h-14 text-amber-200 mx-auto mb-4" />
-            <p className="text-gray-500 text-lg mb-2">No dishes found.</p>
-            <p className="text-gray-400 text-sm mb-4">Try a different category or search term.</p>
-            <button
-              onClick={() => { setActiveCategory("All"); setSearchQuery(""); }}
-              className="text-amber-700 font-semibold hover:underline cursor-pointer"
-            >
-              Clear filters
-            </button>
-          </div>
-        )}
-
-        {/* Dish grid */}
-        {!loading && !error && paginated.length > 0 && (
-          <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-8">
-            {paginated.map((dish) => (
-              <article
-                key={dish._id || dish.title}
-                className="bg-white rounded-xl shadow-md overflow-hidden hover:scale-105 hover:shadow-2xl transition-all duration-300 animate-fadeIn"
-              >
-                <img
-                  src={dish.image || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&q=80"}
-                  alt={dish.title}
-                  className="h-56 w-full object-cover"
-                  onError={(e) => { e.target.src = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&q=80"; }}
+        {/* Empty State */}
+        {!loading &&
+          !error &&
+          filtered.length === 0 && (
+            <div className="text-center py-16 md:py-20 px-5">
+              <div className="w-20 h-20 bg-secondary-light rounded-full flex items-center justify-center mx-auto mb-6">
+                <UtensilsCrossed
+                  className="w-9 h-9 text-secondary"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
                 />
-                <div className="p-5">
-                  <div className="flex items-start justify-between gap-2 mb-1">
-                    <h3 className="font-semibold text-lg text-gray-800">{dish.title}</h3>
-                    <span className="font-bold text-amber-700 whitespace-nowrap">₹{dish.price}</span>
+              </div>
+
+              <h3 className="section-heading mb-3">
+                No Dishes Found
+              </h3>
+
+              <p className="body-text text-muted max-w-md mx-auto mb-6">
+                {menus.length === 0
+                  ? "Our menu is currently unavailable."
+                  : "Try a different search term or explore another category."}
+              </p>
+
+              {menus.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveCategory("All");
+                    setSearchQuery("");
+                    setCurrentPage(1);
+                  }}
+                  className="btn btn-outline"
+                >
+                  Clear Filters
+                </button>
+              )}
+            </div>
+          )}
+
+        {/* Dish Cards */}
+        {!loading &&
+          !error &&
+          paginated.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {paginated.map((dish) => (
+                <article
+                  key={dish._id}
+                  className={`surface-card flex flex-col overflow-hidden ${
+                    canSelect &&
+                    menuIds.includes(dish._id)
+                      ? "ring-1 ring-secondary"
+                      : ""
+                  }`}
+                >
+                  {/* Dish Image */}
+                  <div className="aspect-4/3 overflow-hidden">
+                    <DishImage
+                      src={dish.image}
+                      alt={dish.title}
+                      className="w-full h-full object-cover"
+                    />
                   </div>
-                  <span className="inline-block text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full mb-2 font-medium">
-                    {dish.category}
-                  </span>
-                  <p className="text-gray-600 text-sm line-clamp-2">{dish.description}</p>
-                  <button
-                    onClick={() => openDish(dish)}
-                    className="mt-4 w-full block text-center bg-amber-700 text-white px-3 py-2 rounded-lg text-sm font-medium hover:bg-amber-800 transition cursor-pointer"
-                  >
-                    View Details →
-                  </button>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
 
-        {/* ── PAGINATION ── */}
+                  {/* Dish Information */}
+                  <div className="card-padding flex flex-col flex-1">
+                    <p className="text-secondary text-xs uppercase tracking-wider font-semibold mb-2">
+                      {dish.category}
+                    </p>
+
+                    <h3 className="card-heading mb-3">
+                      {dish.title}
+                    </h3>
+
+                    <p className="text-muted text-sm leading-relaxed line-clamp-2 mb-5">
+                      {dish.description ||
+                        "Description unavailable."}
+                    </p>
+
+                    <div className="mt-auto space-y-2">
+                      <p className="text-primary text-xl font-semibold mb-3">
+                        ₹
+                        {dish.price.toLocaleString(
+                          "en-IN"
+                        )}
+
+                        <span className="text-sm font-normal text-muted">
+                          {" "}/ guest
+                        </span>
+                      </p>
+
+                      {/* Role-aware Selection */}
+                      {canSelect && (
+                        <SelectDishButton
+                          dish={dish}
+                          selected={menuIds.includes(
+                            dish._id
+                          )}
+                          onToggle={toggleDish}
+                        />
+                      )}
+
+                      {/* Dish Details */}
+                      <button
+                        type="button"
+                        onClick={() => openDish(dish)}
+                        aria-label={`View details for ${dish.title}`}
+                        className="btn btn-outline w-full"
+                      >
+                        View details
+
+                        <span aria-hidden="true">
+                          →
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+
+        {/* ── Pagination ── */}
+
         {!loading && !error && totalPages > 1 && (
-          <div className="flex items-center justify-center gap-2 mt-12">
-            <button
-              onClick={() => goToPage(currentPage - 1)}
-              disabled={currentPage === 1}
-              className="p-2 rounded-lg border border-gray-200 text-gray-600 hover:bg-amber-50 hover:border-amber-300 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+          <nav
+            aria-label="Menu pagination"
+            className="mt-10 md:mt-12"
+          >
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {/* Previous Page */}
               <button
-                key={page}
-                onClick={() => goToPage(page)}
-                className={`w-10 h-10 rounded-lg text-sm font-semibold transition cursor-pointer ${
-                  page === currentPage
-                    ? "bg-amber-700 text-white shadow-sm"
-                    : "border border-gray-200 text-gray-600 hover:bg-amber-50 hover:border-amber-300"
-                }`}
+                type="button"
+                onClick={() =>
+                  goToPage(currentPage - 1)
+                }
+                disabled={currentPage === 1}
+                aria-label="Previous page"
+                className="w-11 h-11 inline-flex items-center justify-center rounded-lg border border-outline bg-surface text-secondary hover:bg-secondary-light hover:border-secondary disabled:opacity-40 disabled:cursor-not-allowed transition-colors motion-reduce:transition-none"
               >
-                {page}
+                <ChevronLeft
+                  className="w-5 h-5"
+                  aria-hidden="true"
+                />
               </button>
-            ))}
 
-            <button
-              onClick={() => goToPage(currentPage + 1)}
-              disabled={currentPage === totalPages}
-              className="p-2 rounded-lg border border-gray-200 text-gray-600 hover:bg-amber-50 hover:border-amber-300 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
-          </div>
+              {/* Page Numbers */}
+              {Array.from(
+                { length: totalPages },
+                (_, i) => i + 1
+              ).map((page) => (
+                <button
+                  key={page}
+                  type="button"
+                  onClick={() => goToPage(page)}
+                  aria-label={`Page ${page}`}
+                  aria-current={
+                    page === currentPage
+                      ? "page"
+                      : undefined
+                  }
+                  className={`w-11 h-11 rounded-lg border text-sm font-semibold transition-colors motion-reduce:transition-none ${
+                    page === currentPage
+                      ? "bg-primary text-white border-primary"
+                      : "bg-surface border-outline text-ink hover:bg-secondary-light hover:border-secondary"
+                  }`}
+                >
+                  {page}
+                </button>
+              ))}
+
+              {/* Next Page */}
+              <button
+                type="button"
+                onClick={() =>
+                  goToPage(currentPage + 1)
+                }
+                disabled={currentPage === totalPages}
+                aria-label="Next page"
+                className="w-11 h-11 inline-flex items-center justify-center rounded-lg border border-outline bg-surface text-secondary hover:bg-secondary-light hover:border-secondary disabled:opacity-40 disabled:cursor-not-allowed transition-colors motion-reduce:transition-none"
+              >
+                <ChevronRight
+                  className="w-5 h-5"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+
+            <p className="text-center text-sm text-muted mt-4">
+              Page {currentPage} of {totalPages}
+            </p>
+          </nav>
         )}
-      </main>
-
-      {/* ── CTA ── */}
-      <section className="bg-amber-700 text-white text-center py-16 mt-12">
-        <h3 className="text-2xl font-bold mb-3">Planning an event? Let's make it unforgettable.</h3>
-        <p className="mb-6">Choose from our curated menus or request a custom catering package.</p>
-        <Link to="/booking" className="bg-white text-amber-700 px-6 py-3 rounded-lg font-semibold hover:bg-gray-100 transition cursor-pointer">
-          Book Catering
-        </Link>
       </section>
 
-      {/* ── DISH DETAIL MODAL ── */}
+      {/* ── Selected Menu Summary ── */}
+
+      {canSelect && (
+        <MenuSelectionSummary
+          menuIds={menuIds}
+          menus={menus}
+          catalogReady={!loading && !error}
+          removeDish={removeDish}
+          replaceMenuIds={replaceMenuIds}
+          clearDraft={clearDraft}
+        />
+      )}
+
+      {/* ── Dish Detail Modal ── */}
+
       {selectedDish && (
         <DishModal
           dish={selectedDish}
           similar={similarDishes}
           onClose={closeDish}
-          onBook={(d) => d?._id ? openDish(d) : goBooking()}
+          onViewDish={openDish}
+          canSelect={
+            canSelect && !loading && !error
+          }
+          selected={menuIds.includes(
+            selectedDish._id
+          )}
+          onToggle={toggleDish}
         />
       )}
     </div>

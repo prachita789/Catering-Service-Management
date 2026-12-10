@@ -3,6 +3,7 @@ import {
   Routes,
   Route,
   useLocation,
+  Navigate,
 } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 
@@ -14,10 +15,11 @@ import Home from "./pages/Home";
 import Menu from "./pages/Menu";
 import BookingForm from "./pages/BookingForm";
 import MyBookings from "./pages/MyBookings";
-import Orders from "./pages/Orders";
 import Profile from "./pages/Profile";
 import AdminDashboard from "./pages/AdminDashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
+import GuestRoute from "./components/GuestRoute";
+import { MenuDraftProvider } from "./context/MenuDraftContext";
 
 function Layout({ children }) {
   const location = useLocation();
@@ -50,63 +52,73 @@ function App() {
           error: { style: { background: "#f44336", color: "#fff" } },
         }}
       />
+      <MenuDraftProvider>
+        <Layout>
+          <Routes>
+            {/* Public Routes */}
+            <Route path="/" element={<Home />} />
+            <Route path="/menus" element={<Menu />} />
+            <Route
+              path="/login"
+              element={
+                <GuestRoute>
+                  <Login />
+                </GuestRoute>
+              }
+            />
 
-      <Layout>
-        <Routes>
-          {/* Public Routes */}
-          <Route path="/" element={<Home />} />
-          <Route path="/menus" element={<Menu />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
+            <Route
+              path="/register"
+              element={
+                <GuestRoute>
+                  <Register />
+                </GuestRoute>
+              }
+            />
+            {/* Protected User Routes */}
+            <Route
+              path="/booking"
+              element={
+                <ProtectedRoute customerOnly>
+                  <BookingForm />
+                </ProtectedRoute>
+              }
+            />
 
-          {/* Protected User Routes */}
-          <Route
-            path="/booking"
-            element={
-              <ProtectedRoute>
-                <BookingForm />
-              </ProtectedRoute>
-            }
-          />
+            <Route
+              path="/my-bookings"
+              element={
+                <ProtectedRoute customerOnly>
+                  <MyBookings />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/orders"
+              element={<Navigate to="/my-bookings" replace />}
+            />
 
-          <Route
-            path="/my-bookings"
-            element={
-              <ProtectedRoute>
-                <MyBookings />
-              </ProtectedRoute>
-            }
-          />
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <Profile />
+                </ProtectedRoute>
+              }
+            />
 
-          <Route
-            path="/orders"
-            element={
-              <ProtectedRoute>
-                <Orders />
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
-            path="/profile"
-            element={
-              <ProtectedRoute>
-                <Profile />
-              </ProtectedRoute>
-            }
-          />
-
-          {/* Admin Only Route */}
-          <Route
-            path="/admin"
-            element={
-              <ProtectedRoute adminOnly>
-                <AdminDashboard />
-              </ProtectedRoute>
-            }
-          />
-        </Routes>
-      </Layout>
+            {/* Admin Only Route */}
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute adminOnly>
+                  <AdminDashboard />
+                </ProtectedRoute>
+              }
+            />
+          </Routes>
+        </Layout>
+      </MenuDraftProvider>
     </Router>
   );
 }

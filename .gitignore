@@ -1,3 +1,26 @@
+
+# Dependencies
 node_modules/
+
+# Environment variables and secrets
 .env
+.env.*
+!.env.example
+
+# Production build
 dist/
+build/
+
+# Database backups and temporary exports
+backend/backups/
+backend/menus.json
+
+# Log files
+*.log
+
+# Testing output
+coverage/
+
+# Operating system files
+.DS_Store
+Thumbs.db

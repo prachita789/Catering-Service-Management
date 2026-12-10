@@ -43,6 +43,17 @@ router.post("/login", async (req, res) => {
   }
 });
 
+// GET /api/users/me
+// Validate session and return current authenticated user
+router.get("/me", protect, (req, res) => {
+  res.status(200).json({
+    _id: req.user._id,
+    name: req.user.name,
+    email: req.user.email,
+    role: req.user.role,
+  });
+});
+
 // PUT /api/users/profile  ← NEW: update name and/or password
 router.put("/profile", protect, async (req, res) => {
   try {

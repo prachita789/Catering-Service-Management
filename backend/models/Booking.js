@@ -10,23 +10,32 @@ const bookingSchema = new mongoose.Schema(
     },
 
     fullName: { type: String, required: true },
-    
+
 
     eventType: {
       type: String,
       enum: ["Wedding", "Birthday", "Corporate", "Outdoor", "Other"],
       required: true,
     },
-
-    // Date & time of event (stored in UTC)
+    // Event date stored in UTC
     eventDate: { type: Date, required: true },
-    // Optional: store client's timezone like "Asia/Kolkata"
+
+
+    // Event calendar date in IST (YYYY-MM-DD)
+    eventDay: {
+      type: String,
+      required: true,
+      match: /^\d{4}-\d{2}-\d{2}$/,
+      immutable: true,
+    },
+
+    // Client's timezone
     timezone: { type: String, default: "UTC" },
 
-    
+
     venue: { type: String, required: true },
 
-    
+
     address: {
       fullAddress: { type: String },
       city: { type: String },
@@ -35,11 +44,11 @@ const bookingSchema = new mongoose.Schema(
       country: { type: String, default: "India" },
     },
 
-    
+
     location: {
       type: { type: String, enum: ["Point"], default: "Point" },
       coordinates: {
-        type: [Number], 
+        type: [Number],
         default: [0, 0],
       },
     },
@@ -56,6 +65,30 @@ const bookingSchema = new mongoose.Schema(
       },
     ],
 
+    menuSnapshot: {
+      type: [
+        {
+          _id: false,
+          menuId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Menu",
+            required: true,
+          },
+          title: {
+            type: String,
+            required: true,
+            trim: true,
+          },
+          price: {
+            type: Number,
+            required: true,
+            min: 0,
+          },
+        },
+      ],
+      default: undefined,
+    },
+
     // status used by admin dashboard
     status: {
       type: String,
@@ -66,6 +99,18 @@ const bookingSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+
+// Allow only one confirmed booking per event day
+bookingSchema.index(
+  { eventDay: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      status: "confirmed",
+    },
+    name: "unique_confirmed_event_day",
+  }
+);
 
 
 const Booking = mongoose.model("Booking", bookingSchema);

@@ -1,9 +1,4 @@
-import React, {
-  useEffect,
-  useState,
-  useMemo,
-  useCallback,
-} from "react";
+import React, { useEffect, useState, useMemo, useCallback } from "react";
 
 import api from "../api/axios";
 
@@ -33,13 +28,9 @@ function SelectDishButton({ dish, selected, onToggle }) {
       aria-pressed={selected}
       aria-label={`Select ${dish.title}`}
       onClick={() => onToggle(dish._id)}
-      className={`btn w-full ${
-        selected ? "btn-secondary" : "btn-primary"
-      }`}
+      className={`btn w-full ${selected ? "btn-secondary" : "btn-primary"}`}
     >
-      <span aria-hidden="true">
-        {selected ? "✓" : "+"}
-      </span>
+      <span aria-hidden="true">{selected ? "✓" : "+"}</span>
 
       {selected ? "Selected" : "Select dish"}
     </button>
@@ -73,10 +64,7 @@ function DishModal({
       dialog.close();
       document.body.style.overflow = previousOverflow;
 
-      if (
-        previousFocus instanceof HTMLElement &&
-        previousFocus.isConnected
-      ) {
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
         previousFocus.focus({ preventScroll: true });
       }
     };
@@ -117,10 +105,7 @@ function DishModal({
             aria-label="Close dish details"
             className="w-11 h-11 flex items-center justify-center rounded-full bg-secondary-light text-ink hover:bg-primary hover:text-white transition-colors motion-reduce:transition-none"
           >
-            <X
-              className="w-5 h-5"
-              aria-hidden="true"
-            />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
@@ -139,10 +124,7 @@ function DishModal({
             {/* Dish Information */}
             <div className="min-w-0">
               <div className="inline-flex items-center gap-1.5 bg-secondary-light text-secondary rounded-full px-3 py-1.5 text-xs font-semibold mb-4">
-                <Tag
-                  className="w-3.5 h-3.5"
-                  aria-hidden="true"
-                />
+                <Tag className="w-3.5 h-3.5" aria-hidden="true" />
 
                 {dish.category}
               </div>
@@ -156,15 +138,11 @@ function DishModal({
 
               <p className="text-primary text-2xl font-semibold mb-4">
                 ₹{dish.price.toLocaleString("en-IN")}
-
-                <span className="text-sm font-normal text-muted">
-                  {" "}/ guest
-                </span>
+                <span className="text-sm font-normal text-muted"> / guest</span>
               </p>
 
               <p className="body-text text-muted mb-6">
-                {dish.description ||
-                  "Description unavailable."}
+                {dish.description || "Description unavailable."}
               </p>
 
               {canSelect && (
@@ -206,9 +184,9 @@ function DishModal({
 
                       <p className="text-sm text-primary font-semibold mt-2">
                         ₹{s.price.toLocaleString("en-IN")}
-
                         <span className="text-xs font-normal text-muted">
-                          {" "}/ guest
+                          {" "}
+                          / guest
                         </span>
                       </p>
                     </div>
@@ -269,24 +247,18 @@ const Menu = () => {
   const [retry, setRetry] = useState(0);
 
   // Search, filters and pagination
-  const [activeCategory, setActiveCategory] =
-    useState("All");
+  const [activeCategory, setActiveCategory] = useState("All");
 
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
 
   // Dish details modal
-  const [selectedDish, setSelectedDish] =
-    useState(null);
+  const [selectedDish, setSelectedDish] = useState(null);
 
   // Dynamic categories
   const categories = useMemo(() => {
     const uniqueCategories = [
-      ...new Set(
-        menus
-          .map((dish) => dish.category?.trim())
-          .filter(Boolean)
-      ),
+      ...new Set(menus.map((dish) => dish.category?.trim()).filter(Boolean)),
     ];
 
     return ["All", ...uniqueCategories.sort()];
@@ -300,7 +272,7 @@ const Menu = () => {
       .filter(
         (dish) =>
           dish.category === selectedDish.category &&
-          dish._id !== selectedDish._id
+          dish._id !== selectedDish._id,
       )
       .slice(0, 5);
   }, [selectedDish, menus]);
@@ -339,13 +311,10 @@ const Menu = () => {
         }
       } catch (err) {
         if (!controller.signal.aborted) {
-          console.error(
-            "Error fetching menus:",
-            err
-          );
+          console.error("Error fetching menus:", err);
 
           setError(
-            "Something went wrong while loading our dishes. Please try again."
+            "Something went wrong while loading our dishes. Please try again.",
           );
         }
       } finally {
@@ -371,53 +340,40 @@ const Menu = () => {
 
     return menus.filter((dish) => {
       const matchesCategory =
-        activeCategory === "All" ||
-        dish.category?.trim() === activeCategory;
+        activeCategory === "All" || dish.category?.trim() === activeCategory;
 
       const matchesSearch =
         !query ||
         dish.title?.toLowerCase().includes(query) ||
-        dish.description
-          ?.toLowerCase()
-          .includes(query);
+        dish.description?.toLowerCase().includes(query);
 
       return matchesCategory && matchesSearch;
     });
   }, [menus, activeCategory, searchQuery]);
 
   // Pagination
-  const totalPages = Math.ceil(
-    filtered.length / ITEMS_PER_PAGE
-  );
+  const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
 
   const paginated = filtered.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
+    currentPage * ITEMS_PER_PAGE,
   );
 
   const goToPage = (page) => {
-    if (
-      page < 1 ||
-      page > totalPages ||
-      page === currentPage
-    ) {
+    if (page < 1 || page > totalPages || page === currentPage) {
       return;
     }
 
     setCurrentPage(page);
 
     const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
+      "(prefers-reduced-motion: reduce)",
     ).matches;
 
-    document
-      .getElementById("menu-section")
-      ?.scrollIntoView({
-        behavior: prefersReducedMotion
-          ? "instant"
-          : "smooth",
-        block: "start",
-      });
+    document.getElementById("menu-section")?.scrollIntoView({
+      behavior: prefersReducedMotion ? "instant" : "smooth",
+      block: "start",
+    });
   };
 
   return (
@@ -430,9 +386,7 @@ const Menu = () => {
             Curate your celebration
           </p>
 
-          <h1 className="page-heading mb-3">
-            Explore our menu.
-          </h1>
+          <h1 className="page-heading mb-3">Explore our menu.</h1>
 
           <p className="body-text text-muted max-w-2xl">
             {canSelect
@@ -450,10 +404,7 @@ const Menu = () => {
       >
         {/* Search Bar */}
         <div className="relative max-w-xl mb-5">
-          <label
-            htmlFor="dish-search"
-            className="sr-only"
-          >
+          <label htmlFor="dish-search" className="sr-only">
             Search dishes
           </label>
 
@@ -484,10 +435,7 @@ const Menu = () => {
               aria-label="Clear search"
               className="absolute right-1 top-1/2 -translate-y-1/2 min-h-11 min-w-11 inline-flex items-center justify-center text-muted hover:text-primary"
             >
-              <X
-                className="w-5 h-5"
-                aria-hidden="true"
-              />
+              <X className="w-5 h-5" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -506,9 +454,7 @@ const Menu = () => {
                 setActiveCategory(category);
                 setCurrentPage(1);
               }}
-              aria-pressed={
-                activeCategory === category
-              }
+              aria-pressed={activeCategory === category}
               className={`btn border ${
                 activeCategory === category
                   ? "bg-primary text-white border-primary"
@@ -528,13 +474,9 @@ const Menu = () => {
           >
             {filtered.length === 0
               ? "No matching dishes found"
-              : `Showing ${
-                  (currentPage - 1) *
-                    ITEMS_PER_PAGE +
-                  1
-                }–${Math.min(
+              : `Showing ${(currentPage - 1) * ITEMS_PER_PAGE + 1}–${Math.min(
                   currentPage * ITEMS_PER_PAGE,
-                  filtered.length
+                  filtered.length,
                 )} of ${filtered.length} dishes`}
           </p>
         )}
@@ -546,21 +488,14 @@ const Menu = () => {
         className="page-container pt-5 pb-10 sm:pb-14"
         aria-labelledby="dishes-heading"
       >
-        <h2
-          id="dishes-heading"
-          className="sr-only"
-        >
-          {activeCategory === "All"
-            ? "Available dishes"
-            : activeCategory}
+        <h2 id="dishes-heading" className="sr-only">
+          {activeCategory === "All" ? "Available dishes" : activeCategory}
         </h2>
 
         {/* Loading State */}
         {loading && (
           <div role="status">
-            <span className="sr-only">
-              Loading menu dishes...
-            </span>
+            <span className="sr-only">Loading menu dishes...</span>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {Array.from({
@@ -583,9 +518,7 @@ const Menu = () => {
               />
             </div>
 
-            <h3 className="section-heading mb-3">
-              Unable to Load Menu
-            </h3>
+            <h3 className="section-heading mb-3">Unable to Load Menu</h3>
 
             <p
               role="alert"
@@ -596,45 +529,57 @@ const Menu = () => {
 
             <button
               type="button"
-              onClick={() =>
-                setRetry((prev) => prev + 1)
-              }
+              onClick={() => setRetry((prev) => prev + 1)}
               className="btn btn-primary"
             >
-              <RefreshCw
-                className="w-4 h-4"
-                aria-hidden="true"
-              />
-
+              <RefreshCw className="w-4 h-4" aria-hidden="true" />
               Try Again
             </button>
           </div>
         )}
 
         {/* Empty State */}
-        {!loading &&
-          !error &&
-          filtered.length === 0 && (
-            <div className="text-center py-16 md:py-20 px-5">
-              <div className="w-20 h-20 bg-secondary-light rounded-full flex items-center justify-center mx-auto mb-6">
-                <UtensilsCrossed
-                  className="w-9 h-9 text-secondary"
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                />
-              </div>
+        {!loading && !error && filtered.length === 0 && (
+          <div className="text-center py-10 md:py-14 px-5">
+            <div className="w-16 h-16 bg-secondary-light rounded-full flex items-center justify-center mx-auto mb-5">
+              <UtensilsCrossed
+                className="w-8 h-8 text-secondary"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+            </div>
 
-              <h3 className="section-heading mb-3">
-                No Dishes Found
-              </h3>
+            <h3 className="section-heading mb-3">
+              {menus.length === 0
+                ? "Menu currently unavailable"
+                : "No matching dishes"}
+            </h3>
 
-              <p className="body-text text-muted max-w-md mx-auto mb-6">
-                {menus.length === 0
-                  ? "Our menu is currently unavailable."
-                  : "Try a different search term or explore another category."}
-              </p>
+            <p className="body-text text-muted max-w-md mx-auto mb-6">
+              {menus.length === 0
+                ? "Please check back later for available dishes."
+                : searchQuery.trim()
+                  ? `No dishes match "${searchQuery.trim()}"${
+                      activeCategory !== "All" ? ` in ${activeCategory}` : ""
+                    }.`
+                  : `No dishes are available in ${activeCategory}.`}
+            </p>
 
-              {menus.length > 0 && (
+            {menus.length > 0 && (
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                {activeCategory !== "All" && searchQuery.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveCategory("All");
+                      setCurrentPage(1);
+                    }}
+                    className="btn btn-primary"
+                  >
+                    Search all categories
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => {
@@ -644,157 +589,126 @@ const Menu = () => {
                   }}
                   className="btn btn-outline"
                 >
-                  Clear Filters
+                  Clear filters
                 </button>
-              )}
-            </div>
-          )}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Dish Cards */}
-        {!loading &&
-          !error &&
-          paginated.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {paginated.map((dish) => (
-                <article
-                  key={dish._id}
-                  className={`surface-card flex flex-col overflow-hidden ${
-                    canSelect &&
-                    menuIds.includes(dish._id)
-                      ? "ring-1 ring-secondary"
-                      : ""
-                  }`}
-                >
-                  {/* Dish Image */}
-                  <div className="aspect-4/3 overflow-hidden">
-                    <DishImage
-                      src={dish.image}
-                      alt={dish.title}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
+        {!loading && !error && paginated.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {paginated.map((dish) => (
+              <article
+                key={dish._id}
+                className={`surface-card flex flex-col overflow-hidden ${
+                  canSelect && menuIds.includes(dish._id)
+                    ? "ring-1 ring-secondary"
+                    : ""
+                }`}
+              >
+                {/* Dish Image */}
+                <div className="aspect-4/3 overflow-hidden">
+                  <DishImage
+                    src={dish.image}
+                    alt={dish.title}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
 
-                  {/* Dish Information */}
-                  <div className="card-padding flex flex-col flex-1">
-                    <p className="text-secondary text-xs uppercase tracking-wider font-semibold mb-2">
-                      {dish.category}
+                {/* Dish Information */}
+                <div className="card-padding flex flex-col flex-1">
+                  <p className="text-secondary text-xs uppercase tracking-wider font-semibold mb-2">
+                    {dish.category}
+                  </p>
+
+                  <h3 className="card-heading mb-3">{dish.title}</h3>
+
+                  <p className="text-muted text-sm leading-relaxed line-clamp-2 mb-5">
+                    {dish.description || "Description unavailable."}
+                  </p>
+
+                  <div className="mt-auto space-y-2">
+                    <p className="text-primary text-xl font-semibold mb-3">
+                      ₹{dish.price.toLocaleString("en-IN")}
+                      <span className="text-sm font-normal text-muted">
+                        {" "}
+                        / guest
+                      </span>
                     </p>
 
-                    <h3 className="card-heading mb-3">
-                      {dish.title}
-                    </h3>
+                    {/* Role-aware Selection */}
+                    {canSelect && (
+                      <SelectDishButton
+                        dish={dish}
+                        selected={menuIds.includes(dish._id)}
+                        onToggle={toggleDish}
+                      />
+                    )}
 
-                    <p className="text-muted text-sm leading-relaxed line-clamp-2 mb-5">
-                      {dish.description ||
-                        "Description unavailable."}
-                    </p>
-
-                    <div className="mt-auto space-y-2">
-                      <p className="text-primary text-xl font-semibold mb-3">
-                        ₹
-                        {dish.price.toLocaleString(
-                          "en-IN"
-                        )}
-
-                        <span className="text-sm font-normal text-muted">
-                          {" "}/ guest
-                        </span>
-                      </p>
-
-                      {/* Role-aware Selection */}
-                      {canSelect && (
-                        <SelectDishButton
-                          dish={dish}
-                          selected={menuIds.includes(
-                            dish._id
-                          )}
-                          onToggle={toggleDish}
-                        />
-                      )}
-
-                      {/* Dish Details */}
-                      <button
-                        type="button"
-                        onClick={() => openDish(dish)}
-                        aria-label={`View details for ${dish.title}`}
-                        className="btn btn-outline w-full"
-                      >
-                        View details
-
-                        <span aria-hidden="true">
-                          →
-                        </span>
-                      </button>
-                    </div>
+                    {/* Dish Details */}
+                    <button
+                      type="button"
+                      onClick={() => openDish(dish)}
+                      aria-label={`View details for ${dish.title}`}
+                      className="btn btn-outline w-full"
+                    >
+                      View details
+                      <span aria-hidden="true">→</span>
+                    </button>
                   </div>
-                </article>
-              ))}
-            </div>
-          )}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
 
         {/* ── Pagination ── */}
 
         {!loading && !error && totalPages > 1 && (
-          <nav
-            aria-label="Menu pagination"
-            className="mt-10 md:mt-12"
-          >
+          <nav aria-label="Menu pagination" className="mt-10 md:mt-12">
             <div className="flex flex-wrap items-center justify-center gap-2">
               {/* Previous Page */}
               <button
                 type="button"
-                onClick={() =>
-                  goToPage(currentPage - 1)
-                }
+                onClick={() => goToPage(currentPage - 1)}
                 disabled={currentPage === 1}
                 aria-label="Previous page"
                 className="w-11 h-11 inline-flex items-center justify-center rounded-lg border border-outline bg-surface text-secondary hover:bg-secondary-light hover:border-secondary disabled:opacity-40 disabled:cursor-not-allowed transition-colors motion-reduce:transition-none"
               >
-                <ChevronLeft
-                  className="w-5 h-5"
-                  aria-hidden="true"
-                />
+                <ChevronLeft className="w-5 h-5" aria-hidden="true" />
               </button>
 
               {/* Page Numbers */}
-              {Array.from(
-                { length: totalPages },
-                (_, i) => i + 1
-              ).map((page) => (
-                <button
-                  key={page}
-                  type="button"
-                  onClick={() => goToPage(page)}
-                  aria-label={`Page ${page}`}
-                  aria-current={
-                    page === currentPage
-                      ? "page"
-                      : undefined
-                  }
-                  className={`w-11 h-11 rounded-lg border text-sm font-semibold transition-colors motion-reduce:transition-none ${
-                    page === currentPage
-                      ? "bg-primary text-white border-primary"
-                      : "bg-surface border-outline text-ink hover:bg-secondary-light hover:border-secondary"
-                  }`}
-                >
-                  {page}
-                </button>
-              ))}
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                (page) => (
+                  <button
+                    key={page}
+                    type="button"
+                    onClick={() => goToPage(page)}
+                    aria-label={`Page ${page}`}
+                    aria-current={page === currentPage ? "page" : undefined}
+                    className={`w-11 h-11 rounded-lg border text-sm font-semibold transition-colors motion-reduce:transition-none ${
+                      page === currentPage
+                        ? "bg-primary text-white border-primary"
+                        : "bg-surface border-outline text-ink hover:bg-secondary-light hover:border-secondary"
+                    }`}
+                  >
+                    {page}
+                  </button>
+                ),
+              )}
 
               {/* Next Page */}
               <button
                 type="button"
-                onClick={() =>
-                  goToPage(currentPage + 1)
-                }
+                onClick={() => goToPage(currentPage + 1)}
                 disabled={currentPage === totalPages}
                 aria-label="Next page"
                 className="w-11 h-11 inline-flex items-center justify-center rounded-lg border border-outline bg-surface text-secondary hover:bg-secondary-light hover:border-secondary disabled:opacity-40 disabled:cursor-not-allowed transition-colors motion-reduce:transition-none"
               >
-                <ChevronRight
-                  className="w-5 h-5"
-                  aria-hidden="true"
-                />
+                <ChevronRight className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
 
@@ -826,12 +740,8 @@ const Menu = () => {
           similar={similarDishes}
           onClose={closeDish}
           onViewDish={openDish}
-          canSelect={
-            canSelect && !loading && !error
-          }
-          selected={menuIds.includes(
-            selectedDish._id
-          )}
+          canSelect={canSelect && !loading && !error}
+          selected={menuIds.includes(selectedDish._id)}
           onToggle={toggleDish}
         />
       )}

@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { useAuth } from "../context/AuthContext";
+import { useState } from "react";
+import { useAuth } from "../context/useAuth";
 import api from "../api/axios";
 import toast from "react-hot-toast";
 import { User, Mail, Lock, Save, Eye, EyeOff, ShieldCheck } from "lucide-react";

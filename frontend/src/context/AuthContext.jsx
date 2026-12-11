@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { AuthContext } from "./useAuth";
 import api from "../api/axios";
 import {
   getStoredSession,
@@ -6,8 +7,6 @@ import {
   clearSession,
 } from "../utils/authStorage";
 import { clearMenuDraft } from "../utils/menuDraftStorage";
-
-const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
   // Stores authenticated user data
@@ -104,7 +103,7 @@ export const AuthProvider = ({ children }) => {
       isAuthenticated,
       isAdmin,
     }),
-    [user, loading],
+    [user, loading, isAuthenticated, isAdmin],
   );
 
   if (sessionError) {
@@ -129,6 +128,3 @@ export const AuthProvider = ({ children }) => {
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
-
-// Custom hook for accessing auth context
-export const useAuth = () => useContext(AuthContext);

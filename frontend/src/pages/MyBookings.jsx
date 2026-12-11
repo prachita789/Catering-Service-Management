@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import api from "../api/axios";
 import toast from "react-hot-toast";
 import { CalendarDays, MapPin, Users, Eye, XCircle } from "lucide-react";

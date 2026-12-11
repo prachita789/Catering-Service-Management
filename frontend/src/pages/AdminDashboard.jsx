@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import api from "../api/axios";
 import toast from "react-hot-toast";
 import {
@@ -18,7 +18,7 @@ import {
   RefreshCw,
   LogOut,
 } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 
 // ─── Sidebar nav items ────────────────────────────────────────
 const NAV = [
@@ -205,9 +205,7 @@ function Modal({ title, onClose, children }) {
 }
 
 // ─── Input helper ─────────────────────────────────────────────
-function Field({ label, ...props }) {
-  const Tag = props.as || "input";
-  const { as, ...rest } = props;
+function Field({ label, as: Tag = "input", ...rest }) {
   return (
     <div>
       <label className="block text-sm font-medium text-gray-700 mb-1">

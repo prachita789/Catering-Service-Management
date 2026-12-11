@@ -30,8 +30,7 @@ function Layout({ children }) {
     location.pathname.startsWith("/register") ||
     location.pathname.startsWith("/admin");
 
-  // Hide footer on admin pages
-  const hideFooter = hideLayout || location.pathname.startsWith("/admin");
+  // Hide navbar and footer on authentication and admin pages
 
   return (
     <>

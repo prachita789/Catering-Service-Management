@@ -1,13 +1,7 @@
-import {
-  createContext,
-  useContext,
-  useState,
-  useEffect,
-  useCallback,
-} from "react";
+import { useState, useEffect, useCallback } from "react";
 
-import { useAuth } from "./AuthContext";
-
+import { useAuth } from "./useAuth";
+import { MenuDraftContext } from "./useMenuDraft";
 import {
   isValidId,
   normalizeMenuIds,
@@ -16,8 +10,6 @@ import {
   saveMenuDraft,
   clearMenuDraft,
 } from "../utils/menuDraftStorage";
-
-const MenuDraftContext = createContext(null);
 
 const EMPTY_IDS = [];
 
@@ -30,18 +22,13 @@ function reconcileDraft(draft, scope) {
 
   // Guests must not inherit an authenticated customer's draft
   if (scope === "guest") {
-    return draft.ownerId === null
-      ? draft
-      : emptyMenuDraft();
+    return draft.ownerId === null ? draft : emptyMenuDraft();
   }
 
   const ownerId = scope.slice("customer:".length);
 
   // Adopt a guest draft or restore the same customer's draft
-  if (
-    draft.ownerId === null ||
-    draft.ownerId === ownerId
-  ) {
+  if (draft.ownerId === null || draft.ownerId === ownerId) {
     return {
       ownerId,
       menuIds: draft.menuIds,
@@ -56,9 +43,7 @@ export function MenuDraftProvider({ children }) {
   const { user, loading } = useAuth();
 
   // Support the ID fields returned by authentication endpoints
-  const accountId = [user?._id, user?.id]
-    .find(isValidId)
-    ?.toLowerCase();
+  const accountId = [user?._id, user?.id].find(isValidId)?.toLowerCase();
 
   const scope = loading
     ? null
@@ -110,9 +95,7 @@ export function MenuDraftProvider({ children }) {
       setState((prev) => {
         if (prev.scope !== scope) return prev;
 
-        const nextIds = normalizeMenuIds(
-          updater(prev.draft.menuIds)
-        );
+        const nextIds = normalizeMenuIds(updater(prev.draft.menuIds));
 
         return {
           ...prev,
@@ -123,7 +106,7 @@ export function MenuDraftProvider({ children }) {
         };
       });
     },
-    [canSelect, scope]
+    [canSelect, scope],
   );
 
   const toggleDish = useCallback(
@@ -135,21 +118,19 @@ export function MenuDraftProvider({ children }) {
       updateMenuIds((ids) =>
         ids.includes(menuId)
           ? ids.filter((item) => item !== menuId)
-          : [...ids, menuId]
+          : [...ids, menuId],
       );
     },
-    [updateMenuIds]
+    [updateMenuIds],
   );
 
   const removeDish = useCallback(
     (id) => {
       if (!isValidId(id)) return;
 
-      updateMenuIds((ids) =>
-        ids.filter((item) => item !== id.toLowerCase())
-      );
+      updateMenuIds((ids) => ids.filter((item) => item !== id.toLowerCase()));
     },
-    [updateMenuIds]
+    [updateMenuIds],
   );
 
   const replaceMenuIds = useCallback(
@@ -157,16 +138,14 @@ export function MenuDraftProvider({ children }) {
       if (!Array.isArray(ids)) return;
       updateMenuIds(() => ids);
     },
-    [updateMenuIds]
+    [updateMenuIds],
   );
 
   const clearDraft = useCallback(() => {
     updateMenuIds(() => []);
   }, [updateMenuIds]);
 
-  const menuIds = canSelect
-    ? state.draft.menuIds
-    : EMPTY_IDS;
+  const menuIds = canSelect ? state.draft.menuIds : EMPTY_IDS;
 
   return (
     <MenuDraftContext.Provider
@@ -184,16 +163,4 @@ export function MenuDraftProvider({ children }) {
       {children}
     </MenuDraftContext.Provider>
   );
-}
-
-export function useMenuDraft() {
-  const context = useContext(MenuDraftContext);
-
-  if (!context) {
-    throw new Error(
-      "useMenuDraft must be used within MenuDraftProvider"
-    );
-  }
-
-  return context;
 }

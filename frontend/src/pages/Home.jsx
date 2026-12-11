@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import api from "../api/axios";
 import { Link } from "react-router-dom";
 import heroImg from "../assets/hero_image.webp";
 import paneerImg from "../assets/menu/paneer-butter-masala.webp";
 import { Utensils, IndianRupee, CalendarCheck } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import DishImage from "../components/DishImage";
 
 const localImages = {

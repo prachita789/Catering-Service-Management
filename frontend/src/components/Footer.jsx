@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Heart, Cake, BriefcaseBusiness, Trees } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 
 const Footer = () => {
   const { user, loading } = useAuth();

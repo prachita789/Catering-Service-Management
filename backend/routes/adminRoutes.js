@@ -91,20 +91,71 @@ router.get("/bookings", protect, admin, async (req, res) => {
 
     const { page, per, skip } = pagination;
 
+    // Booking filters
+    const { status, date } = req.query;
+    const filter = {};
+
+    // Validate status filter
+    if (status !== undefined) {
+      if (
+        !["pending", "confirmed", "completed", "cancelled"].includes(status)
+      ) {
+        return res.status(400).json({
+          message: "Invalid booking status filter.",
+        });
+      }
+
+      filter.status = status;
+    }
+
+    // Validate event date filter
+    if (date !== undefined) {
+      if (
+        typeof date !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(date)
+      ) {
+        return res.status(400).json({
+          message: "Invalid event date filter.",
+        });
+      }
+
+      const parsed = new Date(`${date}T00:00:00Z`);
+
+      if (
+        Number.isNaN(parsed.getTime()) ||
+        parsed.toISOString().slice(0, 10) !== date
+      ) {
+        return res.status(400).json({
+          message: "Invalid event date filter.",
+        });
+      }
+
+      filter.eventDay = date;
+    }
+
+    // First-come, first-served ordering for pending requests
+    const sort =
+      status === "pending"
+        ? { createdAt: 1, _id: 1 }
+        : { eventDate: -1, _id: -1 };
+
     const [items, total] = await Promise.all([
-      Booking.find()
+      Booking.find(filter)
         .populate("menuIds", "title price")
-        .sort({ eventDate: -1, _id: -1 })
+        .populate("user", "name email")
+        .sort(sort)
         .skip(skip)
         .limit(per)
         .lean(),
-      Booking.countDocuments(),
-    ]);
 
+      Booking.countDocuments(filter),
+    ]);
 
     // Get the event dates displayed on the current page
     const eventDays = [
-      ...new Set(items.map((booking) => booking.eventDay).filter(Boolean)),
+      ...new Set(
+        items.map((booking) => booking.eventDay).filter(Boolean)
+      ),
     ];
 
     // Check reserved dates across the entire bookings collection
@@ -113,8 +164,15 @@ router.get("/bookings", protect, admin, async (req, res) => {
       eventDay: { $in: eventDays },
     });
 
+    const reservedDays = new Set(reservedEventDays);
+
     res.json({
-      items,
+      items: items.map((booking) => ({
+        ...booking,
+        hasDateConflict:
+          booking.status === "pending" &&
+          reservedDays.has(booking.eventDay),
+      })),
       page,
       per,
       total,
@@ -136,7 +194,7 @@ router.get("/bookings", protect, admin, async (req, res) => {
 router.patch("/bookings/:id/status", protect, admin, async (req, res) => {
   try {
     const { id } = req.params;
-    const { status } = req.body || {};
+    const { status, cancelReason } = req.body || {};
 
     // Validate booking ID
     if (!/^[0-9a-fA-F]{24}$/.test(id)) {
@@ -156,6 +214,20 @@ router.patch("/bookings/:id/status", protect, admin, async (req, res) => {
     if (!allowedStatuses.includes(status)) {
       return res.status(400).json({
         message: "Invalid booking status.",
+      });
+    }
+
+    // Require a reason for admin cancellation
+    if (
+      status === "cancelled" &&
+      (
+        typeof cancelReason !== "string" ||
+        !cancelReason.trim() ||
+        cancelReason.trim().length > 500
+      )
+    ) {
+      return res.status(400).json({
+        message: "Please provide a cancellation reason (1–500 characters).",
       });
     }
 
@@ -244,20 +316,64 @@ router.patch("/bookings/:id/status", protect, admin, async (req, res) => {
 
 
     // Atomic status update
+    const changes = { status };
+
+    // Store cancellation details
+    if (status === "cancelled") {
+      changes.cancelReason = cancelReason.trim();
+      changes.cancelledBy = "admin";
+    }
+
     const updatedBooking = await Booking.findOneAndUpdate(
       filter,
-      { $set: { status } },
+      { $set: changes },
       { new: true, runValidators: true }
     );
 
     if (!updatedBooking) {
       return res.status(409).json({
-        message:
-          "Booking has changed. Refresh and try again.",
+        message: "Booking has changed. Refresh and try again.",
       });
     }
 
-    res.json(updatedBooking);
+    // Automatically cancel competing pending requests
+    if (status === "confirmed") {
+      try {
+        const result = await Booking.updateMany(
+          {
+            eventDay: updatedBooking.eventDay,
+            status: "pending",
+            _id: { $ne: updatedBooking._id },
+          },
+          {
+            $set: {
+              status: "cancelled",
+              cancelledBy: "system",
+              cancelReason:
+                "This date was confirmed for another booking.",
+            },
+          },
+          { runValidators: true }
+        );
+
+        return res.json({
+          ...updatedBooking.toObject(),
+          autoCancelledCount: result.modifiedCount,
+        });
+      } catch (error) {
+        console.error(
+          "Automatic booking cancellation failed:",
+          error
+        );
+
+        return res.json({
+          ...updatedBooking.toObject(),
+          warning:
+            "Booking confirmed, but competing requests may still be pending. Refresh and review them.",
+        });
+      }
+    }
+    return res.json(updatedBooking);
 
 
   } catch (error) {
@@ -313,12 +429,12 @@ router.get("/users", protect, admin, async (req, res) => {
       pages: Math.ceil(total / per),
     });
   } catch (err) {
-  console.error("Error fetching admin users:", err);
+    console.error("Error fetching admin users:", err);
 
-  res.status(500).json({
-    message: "Failed to fetch users.",
-  });
-}
+    res.status(500).json({
+      message: "Failed to fetch users.",
+    });
+  }
 });
 
 export default router;

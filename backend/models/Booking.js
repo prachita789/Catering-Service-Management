@@ -11,6 +11,18 @@ const bookingSchema = new mongoose.Schema(
 
     fullName: { type: String, required: true },
 
+    phone: {
+      type: String,
+      trim: true,
+      required: function () {
+        return this.isNew === true;
+      },
+      match: [
+        /^[6-9]\d{9}$/,
+        "Please enter a valid Indian mobile number.",
+      ],
+    },
+
 
     eventType: {
       type: String,
@@ -31,6 +43,39 @@ const bookingSchema = new mongoose.Schema(
 
     // Client's timezone
     timezone: { type: String, default: "UTC" },
+    // Event timings in IST (24-hour HH:mm format)
+    eventStartTime: {
+      type: String,
+      required: function () {
+        return this.isNew === true;
+      },
+      match: [
+        /^([01]\d|2[0-3]):[0-5]\d$/,
+        "Invalid event start time.",
+      ],
+    },
+
+    eventEndTime: {
+      type: String,
+      required: function () {
+        return this.isNew === true;
+      },
+      match: [
+        /^([01]\d|2[0-3]):[0-5]\d$/,
+        "Invalid event end time.",
+      ],
+    },
+
+    foodServiceTime: {
+      type: String,
+      required: function () {
+        return this.isNew === true;
+      },
+      match: [
+        /^([01]\d|2[0-3]):[0-5]\d$/,
+        "Invalid food service time.",
+      ],
+    },
 
 
     venue: { type: String, required: true },
@@ -57,6 +102,18 @@ const bookingSchema = new mongoose.Schema(
     totalPrice: { type: Number, default: 0 },
 
     notes: { type: String },
+    // Cancellation details
+    cancelReason: {
+      type: String,
+      trim: true,
+      default: "",
+      maxlength: 500,
+    },
+
+    cancelledBy: {
+      type: String,
+      enum: ["admin", "customer", "system"],
+    },
 
     menuIds: [
       {

@@ -43,6 +43,9 @@ const BookingForm = () => {
     notes: "",
   });
 
+  // Track fields the customer has interacted with
+  const [touched, setTouched] = useState({});
+
   // Customer account information
   const [accountEmail, setAccountEmail] = useState("");
   const [profileError, setProfileError] = useState("");
@@ -237,9 +240,7 @@ const BookingForm = () => {
 
   const isMenuExpanded = showAllMenus || selectedMenus.length === 0;
 
-  const visibleMenus = isMenuExpanded
-    ? [...selectedMenus, ...unselectedMenus]
-    : selectedMenus;
+  const visibleMenus = isMenuExpanded ? menus : selectedMenus;
 
   const pricePerGuest = selectedMenus.reduce(
     (total, menu) => total + menu.price,
@@ -248,6 +249,49 @@ const BookingForm = () => {
 
   const validGuestCount =
     Number.isInteger(form.guests) && form.guests >= 10 && form.guests <= 1000;
+
+  // Inline field validation
+  const phoneError =
+    touched.phone && !/^[6-9]\d{9}$/.test(form.phone)
+      ? "Please enter a valid 10-digit Indian mobile number."
+      : "";
+
+  const guestsError =
+    touched.guests && !validGuestCount
+      ? "Enter a whole number between 10 and 1,000."
+      : "";
+
+  // Event timing validation
+  const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+  const validStartTime = timePattern.test(form.eventStartTime);
+  const validEndTime = timePattern.test(form.eventEndTime);
+  const validFoodServiceTime = timePattern.test(form.foodServiceTime);
+
+  const startTimeError = !validStartTime
+    ? "Please select an event start time."
+    : "";
+
+  const endTimeError = !validEndTime
+    ? "Please select an event end time."
+    : validStartTime && form.eventEndTime <= form.eventStartTime
+      ? "End time must be after the start time."
+      : "";
+
+  const foodServiceError = !validFoodServiceTime
+    ? "Please select a food service time."
+    : validStartTime &&
+        validEndTime &&
+        !endTimeError &&
+        (form.foodServiceTime < form.eventStartTime ||
+          form.foodServiceTime >= form.eventEndTime)
+      ? "Food service time must be during the event."
+      : "";
+
+  // Display errors only after field interaction
+  const showStartTimeError = touched.eventStartTime && startTimeError;
+  const showEndTimeError = touched.eventEndTime && endTimeError;
+  const showFoodServiceError = touched.foodServiceTime && foodServiceError;
 
   const canEstimate =
     catalogReady && selectedMenus.length > 0 && unavailableIds.length === 0;
@@ -264,29 +308,84 @@ const BookingForm = () => {
     });
 
   // Booking submission readiness
-  const submitDisabledReason = loading
-    ? "Submitting your booking request..."
-    : !ready || !canSelect
-      ? "Your booking session is not ready."
-      : !catalogReady
-        ? "Please load the menu before continuing."
-        : unavailableIds.length > 0
-          ? "Remove unavailable dishes to continue."
-          : menuIds.length === 0
-            ? "Select at least one dish to continue."
-            : !form.eventDate
-              ? "Please select an event date."
-              : dateStatus === "insufficient_notice"
-                ? MIN_ADVANCE_MESSAGE
-                : dateStatus === "checking"
-                  ? "Checking event date availability..."
-                  : dateStatus === "reserved"
-                    ? "Choose another date. This date is already booked."
-                    : dateStatus !== "available"
-                      ? "Please retry the date availability check."
-                      : !validGuestCount
-                        ? "Enter a guest count between 10 and 1,000."
-                        : "";
+  const getSubmitDisabledReason = () => {
+    if (loading) {
+      return "Submitting your booking request...";
+    }
+
+    if (!ready || !canSelect) {
+      return "Your booking session is not ready.";
+    }
+
+    if (!catalogReady) {
+      return "Please load the menu before continuing.";
+    }
+
+    if (unavailableIds.length > 0) {
+      return "Remove unavailable dishes to continue.";
+    }
+
+    if (!form.fullName.trim()) {
+      return "Please enter your full name.";
+    }
+
+    if (!/^[6-9]\d{9}$/.test(form.phone)) {
+      return "Please enter a valid mobile number.";
+    }
+
+    if (!form.eventType) {
+      return "Please select an event type.";
+    }
+
+    if (!form.eventDate) {
+      return "Please select an event date.";
+    }
+
+    if (dateStatus === "insufficient_notice") {
+      return MIN_ADVANCE_MESSAGE;
+    }
+
+    if (dateStatus === "checking") {
+      return "Checking event date availability...";
+    }
+
+    if (dateStatus === "reserved") {
+      return "Choose another date. This date is already booked.";
+    }
+
+    if (dateStatus !== "available") {
+      return "Please retry the date availability check.";
+    }
+
+    if (startTimeError) return startTimeError;
+    if (endTimeError) return endTimeError;
+    if (foodServiceError) return foodServiceError;
+
+    if (!validGuestCount) {
+      return "Enter a guest count between 10 and 1,000.";
+    }
+
+    if (!form.venue.trim()) {
+      return "Please enter your event venue.";
+    }
+
+    if (menuIds.length === 0) {
+      return "Select at least one dish to continue.";
+    }
+
+    return "";
+  };
+
+  const submitDisabledReason = getSubmitDisabledReason();
+  // Mark a field as touched when the customer leaves it
+  const handleBlur = (e) => {
+    const { name } = e.target;
+
+    setTouched((prev) => ({
+      ...prev,
+      [name]: true,
+    }));
+  };
 
   // Handle event details
   const handleChange = (e) => {
@@ -308,96 +407,18 @@ const BookingForm = () => {
 
     if (submitLock.current || loading) return;
 
-    if (!ready || !canSelect) {
-      toast.error("Your booking session is not ready.");
-      return;
-    }
-
-    if (!catalogReady) {
-      toast.error("Please load the menu before continuing.");
-      return;
-    }
-
-    if (unavailableIds.length > 0) {
-      toast.error("Please remove unavailable dishes.");
-      return;
-    }
-
-    if (menuIds.length === 0) {
-      toast.error("Please select at least one menu item.");
-      return;
-    }
-
-    if (
-      !Number.isInteger(form.guests) ||
-      form.guests < 10 ||
-      form.guests > 1000
-    ) {
-      toast.error("Enter a guest count between 10 and 1000.");
-      return;
-    }
-    // Validate customer contact information
-    if (!form.fullName.trim()) {
-      toast.error("Please enter your full name.");
-      return;
-    }
-
-    if (!/^[6-9]\d{9}$/.test(form.phone)) {
-      toast.error("Please enter a valid 10-digit Indian mobile number.");
-      return;
-    }
-
-    // Validate event date
-    if (!form.eventDate) {
-      toast.error("Please select an event date.");
-      return;
-    }
-
-    if (
-      form.eventDate < minEventDate ||
-      form.eventDate < getMinEventDate() ||
-      dateStatus === "insufficient_notice"
-    ) {
+    // Recheck the advance notice policy at submission time
+    if (form.eventDate && form.eventDate < getMinEventDate()) {
       toast.error(MIN_ADVANCE_MESSAGE);
       refreshAvailability();
       return;
     }
 
-    // Require a successful date availability check
-    if (dateStatus !== "available") {
-      toast.error(
-        dateStatus === "reserved"
-          ? "This date is already booked. Please choose another date."
-          : "Please check event date availability before submitting.",
-      );
+    // Validate all booking requirements
+    if (submitDisabledReason) {
+      toast.error(submitDisabledReason);
       return;
     }
-
-    // Validate event timings
-    const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-    if (
-      !timePattern.test(form.eventStartTime) ||
-      !timePattern.test(form.eventEndTime) ||
-      !timePattern.test(form.foodServiceTime)
-    ) {
-      toast.error("Please provide valid event and food service timings.");
-      return;
-    }
-
-    if (form.eventEndTime <= form.eventStartTime) {
-      toast.error("Event end time must be after the start time.");
-      return;
-    }
-
-    if (
-      form.foodServiceTime < form.eventStartTime ||
-      form.foodServiceTime >= form.eventEndTime
-    ) {
-      toast.error("Food service time must be during the event.");
-      return;
-    }
-
     submitLock.current = true;
     setLoading(true);
 
@@ -535,6 +556,8 @@ const BookingForm = () => {
                       name="phone"
                       value={form.phone}
                       onChange={handleChange}
+                      onBlur={handleBlur}
+                      aria-invalid={Boolean(phoneError)}
                       placeholder="Enter mobile number"
                       autoComplete="tel-national"
                       inputMode="numeric"
@@ -546,8 +569,15 @@ const BookingForm = () => {
                     />
                   </div>
 
-                  <p id="phone-helper" className="form-helper">
-                    Enter a valid 10-digit Indian mobile number.
+                  <p
+                    id="phone-helper"
+                    className={
+                      phoneError ? "text-sm text-red-700 mt-1" : "form-helper"
+                    }
+                    aria-live="polite"
+                  >
+                    {phoneError ||
+                      "Enter a valid 10-digit Indian mobile number."}
                   </p>
                 </div>
               </div>
@@ -628,7 +658,7 @@ const BookingForm = () => {
                       )}
 
                       {dateStatus === "insufficient_notice" && (
-                        <p className="text-sm text-primary">
+                        <p className="text-sm text-red-700">
                           {MIN_ADVANCE_MESSAGE}
                         </p>
                       )}
@@ -646,7 +676,7 @@ const BookingForm = () => {
                       )}
 
                       {dateStatus === "reserved" && (
-                        <p className="text-sm font-medium text-primary">
+                        <p className="text-sm font-medium text-red-700">
                           This date is already booked. Please choose another
                           date.
                         </p>
@@ -654,7 +684,7 @@ const BookingForm = () => {
 
                       {dateStatus === "error" && (
                         <div className="space-y-2">
-                          <p className="text-sm text-primary">
+                          <p className="text-sm text-red-700">
                             Unable to check date availability.
                           </p>
 
@@ -696,9 +726,24 @@ const BookingForm = () => {
                         name="eventStartTime"
                         value={form.eventStartTime}
                         onChange={handleChange}
+                        onBlur={handleBlur}
                         required
+                        aria-invalid={Boolean(showStartTimeError)}
+                        aria-describedby="start-time-helper"
                         className="form-input"
                       />
+
+                      <p
+                        id="start-time-helper"
+                        className={
+                          showStartTimeError
+                            ? "text-sm text-red-700 mt-1"
+                            : "form-helper"
+                        }
+                        aria-live="polite"
+                      >
+                        {showStartTimeError || "When will your event begin?"}
+                      </p>
                     </div>
 
                     {/* Event End Time */}
@@ -713,9 +758,24 @@ const BookingForm = () => {
                         name="eventEndTime"
                         value={form.eventEndTime}
                         onChange={handleChange}
+                        onBlur={handleBlur}
                         required
+                        aria-invalid={Boolean(showEndTimeError)}
+                        aria-describedby="end-time-helper"
                         className="form-input"
                       />
+
+                      <p
+                        id="end-time-helper"
+                        className={
+                          showEndTimeError
+                            ? "text-sm text-red-700 mt-1"
+                            : "form-helper"
+                        }
+                        aria-live="polite"
+                      >
+                        {showEndTimeError || "When will your event finish?"}
+                      </p>
                     </div>
                   </div>
 
@@ -731,13 +791,24 @@ const BookingForm = () => {
                       name="foodServiceTime"
                       value={form.foodServiceTime}
                       onChange={handleChange}
+                      onBlur={handleBlur}
                       required
+                      aria-invalid={Boolean(showFoodServiceError)}
                       aria-describedby="food-service-helper"
                       className="form-input"
                     />
 
-                    <p id="food-service-helper" className="form-helper">
-                      When should the food be ready to serve your guests?
+                    <p
+                      id="food-service-helper"
+                      className={
+                        showFoodServiceError
+                          ? "text-sm text-red-700 mt-1"
+                          : "form-helper"
+                      }
+                      aria-live="polite"
+                    >
+                      {showFoodServiceError ||
+                        "When should the food be ready to serve your guests?"}
                     </p>
                   </div>
                   <p className="form-helper">
@@ -765,6 +836,8 @@ const BookingForm = () => {
                     name="guests"
                     value={form.guests}
                     onChange={handleChange}
+                    onBlur={handleBlur}
+                    aria-invalid={Boolean(guestsError)}
                     placeholder="e.g. 100"
                     required
                     min="10"
@@ -774,8 +847,15 @@ const BookingForm = () => {
                     className="form-input"
                   />
 
-                  <p id="guests-helper" className="form-helper">
-                    We cater for events with 10 to 1,000 guests.
+                  <p
+                    id="guests-helper"
+                    className={
+                      guestsError ? "text-sm text-red-700 mt-1" : "form-helper"
+                    }
+                    aria-live="polite"
+                  >
+                    {guestsError ||
+                      "We cater for events with 10 to 1,000 guests."}
                   </p>
                 </div>
 
@@ -1089,7 +1169,7 @@ const BookingForm = () => {
                 aria-live="polite"
               >
                 {submitDisabledReason ||
-                  "Complete all required fields to submit."}
+                  "Review your details, then submit your booking request."}
               </p>
             </div>
           </div>

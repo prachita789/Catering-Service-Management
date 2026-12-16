@@ -13,15 +13,24 @@ dotenv.config();
 
 const app = express();
 
+// Allowed frontend origins
+const allowedOrigins = [
+  ...(process.env.NODE_ENV !== "production"
+    ? [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+      ]
+    : []),
+  process.env.CLIENT_URL?.trim().replace(/\/+$/, ""),
+].filter(Boolean);
+
 // Middleware
-app.use(cors());
+app.use(cors({
+  origin: allowedOrigins,
+}));
+
 app.use(express.json());
 
-// MongoDB connection
-mongoose
-  .connect(process.env.MONGO_URI)
-  .then(() => console.log("✅ MongoDB Connected"))
-  .catch((err) => console.error("❌ MongoDB Error:", err));
 
 // Routes
 app.use("/api/menus", menuRoutes);
@@ -29,12 +38,41 @@ app.use("/api/users", userRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/admin", adminRoutes);
 
+// Deployment health check
+app.get("/health", (req, res) => {
+  const connected = mongoose.connection.readyState === 1;
+
+  res.status(connected ? 200 : 503).json({
+    status: connected ? "ok" : "unavailable",
+  });
+});
+
 // Default route
 app.get("/", (req, res) => {
   res.send("🍽️ Catering Service API is running 🚀");
 });
 
-// Start server
+// Start server after connecting to MongoDB
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
+
+async function startServer() {
+  try {
+    if (!process.env.MONGO_URI || !process.env.JWT_SECRET) {
+      throw new Error("Required environment variables are missing.");
+    }
+
+    await mongoose.connect(process.env.MONGO_URI);
+
+    console.log("✅ MongoDB Connected");
+
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log(`🚀 Server running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error("❌ Server startup failed:", error.name);
+    process.exit(1);
+  }
+}
+
+startServer();
 

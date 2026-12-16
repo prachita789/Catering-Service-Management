@@ -19,6 +19,7 @@ import Profile from "./pages/Profile";
 import AdminDashboard from "./pages/AdminDashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
 import GuestRoute from "./components/GuestRoute";
+import AuthLayout from "./components/AuthLayout";
 import { MenuDraftProvider } from "./context/MenuDraftContext";
 
 function Layout({ children }) {
@@ -57,23 +58,18 @@ function App() {
             {/* Public Routes */}
             <Route path="/" element={<Home />} />
             <Route path="/menus" element={<Menu />} />
+            {/* Authentication Routes */}
             <Route
-              path="/login"
               element={
                 <GuestRoute>
-                  <Login />
+                  <AuthLayout />
                 </GuestRoute>
               }
-            />
+            >
+              <Route path="/login" element={<Login />} />
 
-            <Route
-              path="/register"
-              element={
-                <GuestRoute>
-                  <Register />
-                </GuestRoute>
-              }
-            />
+              <Route path="/register" element={<Register />} />
+            </Route>
             {/* Protected User Routes */}
             <Route
               path="/booking"

@@ -2,7 +2,6 @@ import { useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { EyeIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
 import api from "../api/axios";
-import loginBg from "../assets/bg-login.avif";
 import toast from "react-hot-toast";
 import { useAuth } from "../context/useAuth";
 
@@ -73,118 +72,138 @@ export default function Login() {
   };
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-2 bg-gray-50">
-      {/* Left side background section */}
-      <aside
-        className="hidden lg:flex items-center justify-center bg-cover bg-center relative"
-        style={{ backgroundImage: `url(${loginBg})` }}
+  <div className="auth-form-card">
+
+    {/* CaterEase branding */}
+    <div className="text-center mb-7">
+      <Link
+        to="/"
+        className="font-heading text-4xl font-bold text-primary"
       >
-        <div className="absolute inset-0 bg-black/60"></div>
+        CaterEase
+      </Link>
 
-        <div className="relative z-10 text-center px-10 text-white">
-          <h1 className="text-5xl font-extrabold mb-4">Welcome Back</h1>
+      <p className="mt-2 text-sm text-muted">
+        Celebrations made delicious.
+      </p>
+    </div>
 
-          <p className="text-lg">Log in to manage your catering bookings</p>
+    {/* Login card */}
+    <div className="surface-card p-6 sm:p-8">
+
+      <div className="mb-7">
+        <h1 className="font-heading text-3xl font-semibold text-ink">
+          Welcome back
+        </h1>
+
+        <p className="text-sm text-muted mt-2">
+          Log in to manage your catering bookings.
+        </p>
+      </div>
+
+      <form
+        onSubmit={onSubmit}
+        className="space-y-5 auth-stagger"
+      >
+        {/* Email */}
+        <div>
+          <label htmlFor="email" className="form-label">
+            Email address
+          </label>
+
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            value={form.email}
+            onChange={onChange}
+            disabled={isSubmitting}
+            required
+            className="form-input"
+          />
         </div>
-      </aside>
 
-      {/* Right side login form */}
-      <main className="flex items-center justify-center p-6 sm:p-12">
-        <div className="w-full max-w-md">
-          <div className="bg-white/70 backdrop-blur-xl border rounded-3xl shadow p-10">
-            <h2 className="text-2xl font-semibold text-gray-800 text-center mb-8">
-              Login
-            </h2>
+        {/* Password */}
+        <div>
+          <label htmlFor="password" className="form-label">
+            Password
+          </label>
 
-            <form onSubmit={onSubmit} className="space-y-6">
-              {/* Email field */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Email
-                </label>
+          <div className="relative">
+            <input
+              id="password"
+              name="password"
+              type={showPwd ? "text" : "password"}
+              autoComplete="current-password"
+              placeholder="Enter your password"
+              value={form.password}
+              onChange={onChange}
+              required
+              disabled={isSubmitting}
+              className="form-input pr-12"
+            />
 
-                <input
-                  name="email"
-                  type="email"
-                  value={form.email}
-                  onChange={onChange}
-                  disabled={isSubmitting}
-                  required
-                  className="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-amber-400 focus:outline-none"
-                />
-              </div>
-
-              {/* Password field */}
-              <div className="relative">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Password
-                </label>
-
-                <div className="relative">
-                  <input
-                    name="password"
-                    type={showPwd ? "text" : "password"}
-                    value={form.password}
-                    onChange={onChange}
-                    required
-                    disabled={isSubmitting}
-                    className="w-full px-4 py-3 pr-10 rounded-xl border border-gray-300 focus:ring-2 focus:ring-amber-400 focus:outline-none"
-                  />
-
-                  {/* Toggle password visibility */}
-                  <button
-                    type="button"
-                    onClick={() => setShowPwd(!showPwd)}
-                    disabled={isSubmitting}
-                    className="absolute inset-y-0 right-3 flex items-center"
-                  >
-                    {showPwd ? (
-                      <EyeSlashIcon className="w-5 h-5" />
-                    ) : (
-                      <EyeIcon className="w-5 h-5" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Remember me checkbox */}
-              <div className="flex items-center justify-between text-sm">
-                <label className="inline-flex items-center gap-2">
-                  <input
-                    name="remember"
-                    type="checkbox"
-                    checked={form.remember}
-                    onChange={onChange}
-                    disabled={isSubmitting}
-                    className="h-4 w-4"
-                  />
-                  <span>Remember me</span>
-                </label>
-              </div>
-
-              {/* Submit button */}
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full py-3 rounded-xl bg-amber-600 text-white font-semibold hover:bg-amber-700 transition disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                {isSubmitting ? "Logging in..." : "Login"}
-              </button>
-            </form>
-
-            {/* Register link */}
-            <div className="mt-8 text-center text-sm text-gray-700">
-              Do not have an account?
-              <Link
-                to="/register"
-                className="text-amber-600 ml-1 hover:underline"
-              >
-                Create account
-              </Link>
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowPwd((prev) => !prev)}
+              disabled={isSubmitting}
+              aria-label={
+                showPwd ? "Hide password" : "Show password"
+              }
+              className="absolute inset-y-0 right-3 flex items-center text-muted hover:text-primary disabled:opacity-50"
+            >
+              {showPwd ? (
+                <EyeSlashIcon className="w-5 h-5" />
+              ) : (
+                <EyeIcon className="w-5 h-5" />
+              )}
+            </button>
           </div>
         </div>
-      </main>
+
+        {/* Remember me */}
+        <label className="inline-flex items-center gap-2 text-sm text-muted cursor-pointer">
+          <input
+            name="remember"
+            type="checkbox"
+            checked={form.remember}
+            onChange={onChange}
+            disabled={isSubmitting}
+            className="h-4 w-4 accent-secondary"
+          />
+
+          Remember me
+        </label>
+
+        {/* Submit */}
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="btn btn-primary auth-submit w-full"
+        >
+          {isSubmitting ? "Logging in..." : "Log in"}
+        </button>
+      </form>
+
+      {/* Register link */}
+      <div className="mt-6 pt-5 border-t border-outline text-center text-sm text-muted">
+        Don't have an account?{" "}
+
+        <Link
+          to="/register"
+          className="font-semibold text-primary hover:underline"
+        >
+          Create account →
+        </Link>
+      </div>
     </div>
-  );
+
+    <p className="text-center text-xs text-muted mt-5">
+      © {new Date().getFullYear()} CaterEase.
+      All rights reserved.
+    </p>
+  </div>
+);
 }

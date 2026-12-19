@@ -1,80 +1,197 @@
 # CaterEase — Catering Service Management
 
-CaterEase is a full-stack MERN application for browsing catering menus, selecting dishes, estimating catering costs, and managing event bookings.
+A full-stack catering management platform that enables customers to explore menus, customise their selections, estimate catering costs and manage event bookings. Administrators can manage bookings, monitor business activity and maintain menu availability.
 
-It provides customer and administrator workflows through a React frontend and an Express REST API backed by MongoDB.
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Visit_CaterEase-A34D35?style=for-the-badge&logo=vercel&logoColor=white)](https://caterease-five.vercel.app/)
 
-**Development Status:** Active Development
+![React](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-339933?logo=nodedotjs&logoColor=white)
+![Express](https://img.shields.io/badge/Express.js-000000?logo=express&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-47A248?logo=mongodb&logoColor=white)
 
-Core authentication, booking management, menu management, and persistent menu selection are implemented. Further interface improvements, testing, and deployment preparation are in progress.
+![CaterEase Homepage](docs/screenshots/home.png)
 
-## Features
+> **Demo note:** The backend is hosted on Render's free tier. The first request after a period of inactivity may take up to a minute or longer while the service starts. Selected requests automatically retry temporary failures.
 
-### Customer Features
+## 📋 About the Project
 
-- User registration and login
-- JWT-based authentication
-- Browse dynamic catering menus
-- Search and filter dishes by category
-- Persistent menu selection across navigation
-- Estimated catering cost calculation
-- Event booking with venue, date, and guest details
-- Personal booking history
-- Booking cancellation
-- Profile management
+CaterEase brings menu selection, event planning, pricing and booking management into a single web application.
 
-### Administrator Features
+Customers can build a personalised catering menu and estimate their event cost before submitting a booking request. Administrators can review requests, confirm available dates, manage cancellations and update dishes.
 
-- Dashboard with booking and business overview
-- View and manage customer bookings
-- Update booking statuses
-- Create and update menu items
-- Manage menu prices and availability
-- View registered users
+The application handles business rules such as booking conflicts, minimum advance notice, cancellation deadlines and historical price preservation.
 
-### Technical Highlights
+## ✨ Features
 
-- Role-based access control
-- Protected frontend routes and backend endpoints
-- Server-side booking validation and price calculation
-- Booking item snapshots to preserve historical prices
-- Controlled booking status transitions
-- Database-level protection against conflicting confirmed bookings
-- Shared React Context for authentication and menu selection
-- Session storage for persistent menu selection
-- Reusable UI components
-- Optimized WebP images
-- RESTful API architecture
+### Customer
 
-## Technology Stack
+- Register, log in and manage a profile.
+- Browse available dishes with search and category filters.
+- Select dishes and retain selections across navigation.
+- Calculate estimated catering costs based on guest count.
+- Check event date availability.
+- Submit bookings with event, venue and contact details.
+- Track booking statuses and view booking history.
+- Cancel eligible bookings within the permitted time window.
+
+### Administrator
+
+- Monitor booking statistics and total booking value.
+- Filter bookings by status and event date.
+- Review booking details and manage status changes.
+- Confirm bookings and cancel requests with a reason.
+- Create, edit and deactivate menu items.
+- Manage dish pricing and availability.
+- View registered customers.
+- Navigate booking records using pagination.
+
+## 📸 Application Screenshots
+
+<details>
+<summary><strong>Customer Authentication</strong></summary>
+
+### Registration
+
+![Registration page](docs/screenshots/register.png)
+
+### Login
+
+![Login page](docs/screenshots/login.png)
+
+</details>
+
+<details>
+<summary><strong>Menu Exploration</strong></summary>
+
+Browse dishes, search the menu and filter by category.
+
+![Menu page](docs/screenshots/menu.png)
+
+</details>
+
+<details>
+<summary><strong>Event Booking and Cost Estimation</strong></summary>
+
+Choose dishes, enter event details and review the estimated total.
+
+![Booking form](docs/screenshots/booking.png)
+
+</details>
+
+<details>
+<summary><strong>My Bookings</strong></summary>
+
+Track upcoming events and review booking statuses.
+
+![Customer bookings](docs/screenshots/my-bookings.png)
+
+</details>
+
+<details>
+<summary><strong>Admin Dashboard</strong></summary>
+
+Monitor booking activity, upcoming events and booking values.
+
+![Admin overview](docs/screenshots/admin-overview.png)
+
+</details>
+
+<details>
+<summary><strong>Admin Booking Management</strong></summary>
+
+Filter bookings, review event details and manage booking statuses.
+
+![Admin booking management](docs/screenshots/admin-bookings.png)
+
+</details>
+
+<details>
+<summary><strong>Admin Menu Management</strong></summary>
+
+Manage dish details, prices and availability.
+
+![Admin menu management](docs/screenshots/admin-menu-management.png)
+
+</details>
+
+## 🛠️ Technology Stack
 
 | Layer | Technologies |
-| --- | --- |
-| Frontend | React 19, Vite 7, Tailwind CSS 4 |
+|---|---|
+| Frontend | React 19, JavaScript, Vite 7 |
+| Styling | Tailwind CSS 4 |
 | Routing | React Router |
+| State Management | React Context API, Hooks |
 | API Communication | Axios |
 | Backend | Node.js, Express.js 5 |
 | Database | MongoDB Atlas, Mongoose |
 | Authentication | JWT, bcrypt |
-| Development Tools | Git, npm, Nodemon, Concurrently, ESLint |
-| Manual API Testing | Postman |
+| Development Tools | Git, npm, ESLint, Nodemon, Concurrently |
+| API Testing | Postman |
+| Deployment | Vercel, Render |
 
-## Application Architecture
+## ⚙️ Technical Highlights
 
-```text
-React Frontend
-      |
-      | HTTP / JSON (Axios)
-      v
-Express REST API
-      |
-      | Authentication and Authorization
-      | Business Logic and Validation
-      v
-Mongoose / MongoDB Atlas
+### Server-side pricing
+
+The backend retrieves menu prices from the database and calculates the booking total using the selected dishes and guest count.
+
+Booking records preserve item and price snapshots so that subsequent menu price changes do not alter historical booking values.
+
+### Booking conflict prevention
+
+The application checks event availability and enforces database-level protection against conflicting confirmed bookings.
+
+Pending requests do not reserve an event date.
+
+### Booking and cancellation policies
+
+- Bookings require at least three days of advance notice.
+- Customers can cancel pending bookings before the event starts.
+- Confirmed bookings have a 48-hour customer cancellation deadline.
+- Administrators must provide a cancellation reason.
+- Cancelled bookings remain available as historical records.
+
+### Authentication and authorisation
+
+- JWT-based session authentication.
+- Password hashing with bcrypt.
+- Role-based access control for customers and administrators.
+- Protected frontend routes and backend endpoints.
+- Customer-specific access to booking records.
+- Rate limiting on selected authentication and profile endpoints.
+
+### API reliability
+
+Selected GET requests automatically retry temporary network failures, timeouts and HTTP 502, 503 and 504 responses.
+
+The retry mechanism supports increasing delays, a maximum of five retries and request cancellation when a component unmounts.
+
+It is used for featured dishes, menu loading and session verification.
+
+### Frontend improvements
+
+- Responsive layouts and reusable components.
+- Persistent menu selection using session storage.
+- Optimised WebP images.
+- Loading states and error recovery.
+- Booking filters and pagination.
+- Indian currency formatting.
+
+## 🏗️ Application Architecture
+
+```mermaid
+flowchart TD
+    A[Customer or Administrator] --> B[React Frontend]
+    B -->|HTTP and JSON| C[Express REST API]
+    C --> D[Authentication and Authorisation]
+    D --> E[Business Logic and Validation]
+    E --> F[Mongoose]
+    F --> G[(MongoDB Atlas)]
 ```
 
-## Project Structure
+## 📂 Project Structure
 
 ```text
 Catering-Service-Management/
@@ -86,7 +203,6 @@ Catering-Service-Management/
 │   ├── seedAdmin.js
 │   ├── server.js
 │   └── package.json
-│
 ├── frontend/
 │   ├── src/
 │   │   ├── api/
@@ -98,29 +214,30 @@ Catering-Service-Management/
 │   │   ├── App.jsx
 │   │   └── index.css
 │   └── package.json
-│
+├── docs/
+│   └── screenshots/
 ├── .gitignore
 ├── package.json
 └── README.md
 ```
 
-## Getting Started
+## 🚀 Getting Started
 
 ### Prerequisites
 
 - Node.js 22.x
 - npm
 - Git
-- MongoDB Atlas account or an accessible MongoDB instance
+- MongoDB Atlas or a local MongoDB instance
 
-### 1. Clone the Repository
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/prachita789/Catering-Service-Management.git
 cd Catering-Service-Management
 ```
 
-### 2. Install Dependencies
+### 2. Install dependencies
 
 ```bash
 npm install
@@ -128,164 +245,175 @@ npm install --prefix backend
 npm install --prefix frontend
 ```
 
-### 3. Configure Environment Variables
+### 3. Configure environment variables
 
-Create a `.env` file inside the backend directory.
+Create a `backend/.env` file.
 
 ```env
 MONGO_URI=your_mongodb_connection_string
 JWT_SECRET=your_unique_random_signing_secret
 PORT=5000
+CLIENT_URL=http://localhost:5173
 ```
 
-| Variable | Description |
-| --- | --- |
-| MONGO_URI | MongoDB connection string |
-| JWT_SECRET | Secret used for JWT signing and verification |
-| PORT | Backend server port |
+| Variable | Purpose |
+|---|---|
+| `MONGO_URI` | MongoDB connection string |
+| `JWT_SECRET` | Secret used for signing and verifying tokens |
+| `PORT` | Backend server port |
+| `CLIENT_URL` | Allowed frontend origin |
 
-Never commit actual credentials or environment files to GitHub.
+Optionally, create a `frontend/.env` file to configure the API base URL.
 
-### 4. Run the Application
+```env
+VITE_API_URL=http://localhost:5000/api
+```
 
-From the root project directory:
+The frontend defaults to the local API URL when this variable is omitted.
+
+**Never commit credentials, signing secrets or environment files.**
+
+### 4. Start the application
+
+Run the following command from the project root.
 
 ```bash
 npm run dev
 ```
 
-The root development script starts both the frontend and backend using Concurrently.
+The root development script starts the frontend and backend together using Concurrently.
 
-| Service | URL |
-| --- | --- |
+| Service | Local URL |
+|---|---|
 | Frontend | http://localhost:5173 |
 | Backend | http://localhost:5000 |
-| API | http://localhost:5000/api |
+| REST API | http://localhost:5000/api |
+| Health check | http://localhost:5000/health |
 
-The frontend currently uses a local API base URL configured in `frontend/src/api/axios.js`.
+If Vite starts on a different port, update `CLIENT_URL` accordingly and restart the backend.
 
-### 5. Optional Admin Setup
+### 5. Create an administrator account
 
-Add the following variables to `backend/.env`:
+Add the following variables to `backend/.env`.
 
 ```env
 ADMIN_EMAIL=your_admin_email
 ADMIN_PASSWORD=your_strong_admin_password
 ```
 
-Use a unique password of at least 12 characters.
-
-Run:
+Use a unique password containing at least 12 characters.
 
 ```bash
 cd backend
 node seedAdmin.js
+cd ..
 ```
 
-A fresh database may not contain menu items. Create menu entries using the administrator menu management functionality before testing customer bookings.
+A fresh database may contain no menu items. Sign in as an administrator and create dishes before testing customer bookings.
 
-## REST API Endpoints
+## 🔌 REST API Endpoints
 
-Base URL: `http://localhost:5000/api`
+The local API base URL is `http://localhost:5000/api`.
 
-Protected endpoints require a JWT bearer token.
+Protected endpoints require a valid JWT bearer token.
 
-### Authentication and Users
-
-| Method | Endpoint | Access |
-| --- | --- | --- |
-| POST | /users/register | Public |
-| POST | /users/login | Public |
-| GET | /users/me | Authenticated |
-| PUT | /users/profile | Authenticated |
-
-### Menu Management
+### Authentication and users
 
 | Method | Endpoint | Access |
-| --- | --- | --- |
-| GET | /menus | Public |
-| GET | /menus/all | Admin |
-| POST | /menus | Admin |
-| PUT | /menus/:id | Admin |
+|---|---|---|
+| POST | `/users/register` | Public |
+| POST | `/users/login` | Public |
+| GET | `/users/me` | Authenticated |
+| PUT | `/users/profile` | Authenticated |
 
-### Booking Management
+### Menu management
 
 | Method | Endpoint | Access |
-| --- | --- | --- |
-| GET | /bookings | Customer |
-| POST | /bookings | Customer |
-| DELETE | /bookings/:id | Customer |
+|---|---|---|
+| GET | `/menus` | Public |
+| GET | `/menus/all` | Admin |
+| POST | `/menus` | Admin |
+| PUT | `/menus/:id` | Admin |
+
+### Booking management
+
+| Method | Endpoint | Access |
+|---|---|---|
+| GET | `/bookings` | Customer |
+| GET | `/bookings/availability?date=YYYY-MM-DD` | Customer |
+| POST | `/bookings` | Customer |
+| DELETE | `/bookings/:id` | Customer |
 
 The DELETE endpoint cancels eligible bookings while preserving their historical records.
 
 ### Administration
 
 | Method | Endpoint | Access |
-| --- | --- | --- |
-| GET | /admin/overview | Admin |
-| GET | /admin/bookings | Admin |
-| PATCH | /admin/bookings/:id/status | Admin |
-| GET | /admin/users | Admin |
+|---|---|---|
+| GET | `/admin/overview` | Admin |
+| GET | `/admin/bookings` | Admin |
+| PATCH | `/admin/bookings/:id/status` | Admin |
+| GET | `/admin/users` | Admin |
 
-## Security and Data Integrity
+## 🧪 Testing and Validation
 
-- Password hashing using bcrypt
-- JWT-based authentication
-- Backend role-based authorization
-- Customer-specific booking access
-- Server-side input validation
-- Server-side pricing calculations
-- Historical booking price preservation
-- Environment-based credential configuration
+Manual testing during development covered the following workflows.
 
-Further production security hardening is planned.
+- Customer registration, login and authentication.
+- Customer and administrator access.
+- Menu loading, selection and filtering.
+- Booking creation and cancellation.
+- Booking status updates.
+- Admin booking filters and pagination.
+- Temporary network failures and automatic retry behaviour.
 
-## Development Checks
-
-Build the frontend:
-
-```bash
-npm run build --prefix frontend
-```
-
-Run frontend linting:
+### Frontend linting
 
 ```bash
 npm run lint --prefix frontend
 ```
 
-Core workflows have been tested manually during development. Automated application testing is planned.
+### Production build
 
-Database audit, backup, migration, and index-management scripts are available in `backend/scripts/`.
+```bash
+npm run build --prefix frontend
+```
 
-## Development Roadmap
+### Git whitespace validation
 
-- [x] MERN application setup
-- [x] User authentication
-- [x] Role-based authorization
-- [x] Dynamic menu management
-- [x] Event booking management
-- [x] Booking validation and status management
-- [x] Home page redesign
-- [x] Menu page redesign
-- [x] Persistent menu selection
-- [x] Image optimization
-- [ ] Menu interaction refinements
-- [ ] Booking form redesign
-- [ ] My Bookings page redesign
-- [ ] Admin dashboard improvements
-- [ ] Responsive and accessibility improvements
-- [ ] Automated testing
-- [ ] Production configuration
-- [ ] Application deployment
-- [ ] Live demo and screenshots
+```bash
+git diff --check
+```
 
-## Author
+Automated unit, integration and end-to-end testing remain planned improvements.
+
+## 🌐 Deployment
+
+| Service | Platform |
+|---|---|
+| Frontend | Vercel |
+| Backend | Render |
+| Database | MongoDB Atlas |
+
+- [Live Application](https://caterease-five.vercel.app/)
+- [Backend Health Check](https://caterease-backend-kk5u.onrender.com/health)
+
+The frontend uses an environment-based API URL. The backend uses environment variables for database connectivity, authentication and allowed frontend origins.
+
+## 🔮 Future Enhancements
+
+- Automated API and component testing.
+- Email notifications for booking status changes.
+- Booking trends and business analytics.
+- Online payment integration.
+- Accessibility improvements and keyboard navigation.
+
+## 👩‍💻 Author
 
 **Prachita Gajbhiye**
 
-MCA Graduate | Aspiring Full Stack Developer
+MCA Graduate | Frontend Developer | MERN Stack
 
-GitHub: [prachita789](https://github.com/prachita789)
-
-Originally developed as an academic project, CaterEase is now being actively improved as a full-stack development portfolio project.
+[GitHub](https://github.com/prachita789) ·
+[LinkedIn](https://www.linkedin.com/in/prachita-gajbhiye-/) ·
+[Email](mailto:prachitagajbhiye97@gmail.com)

@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { AuthContext } from "./useAuth";
-import api from "../api/axios";
+import { getWithRetry } from "../api/getWithRetry";
 import {
   getStoredSession,
   saveSession,
@@ -31,8 +31,8 @@ export const AuthProvider = ({ children }) => {
 
         const { user: storedUser, remember } = session;
 
-        // Verify session with the backend
-        const { data } = await api.get("/users/me", {
+        // Verify session and retry temporary backend failures
+        const { data } = await getWithRetry("/users/me", {
           signal: controller.signal,
           timeout: 10000,
         });

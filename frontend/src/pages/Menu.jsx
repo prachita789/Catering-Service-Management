@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useMemo, useCallback } from "react";
-
-import api from "../api/axios";
+import { getWithRetry } from "../api/getWithRetry";
 
 import {
   Search,
@@ -294,7 +293,7 @@ const Menu = () => {
         setLoading(true);
         setError(null);
 
-        const response = await api.get("/menus", {
+        const response = await getWithRetry("/menus", {
           params: {
             available: true,
           },

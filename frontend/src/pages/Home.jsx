@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import api from "../api/axios";
+import { getWithRetry } from "../api/getWithRetry";
 import { Link } from "react-router-dom";
 import heroImg from "../assets/hero_image.webp";
 import paneerImg from "../assets/menu/paneer-butter-masala.webp";
@@ -27,7 +27,7 @@ const Home = () => {
         setLoading(true);
         setError("");
 
-        const response = await api.get("/menus", {
+        const response = await getWithRetry("/menus", {
           params: {
             featured: true,
           },
@@ -158,7 +158,7 @@ const Home = () => {
           {/* Loading State */}
           {loading && (
             <p className="text-center text-muted py-10" role="status">
-              Loading signature dishes...
+              Loading signature dishes. Your first visit may take a little longer.
             </p>
           )}
 

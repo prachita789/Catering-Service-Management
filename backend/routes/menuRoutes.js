@@ -66,7 +66,7 @@ router.get("/", async (req, res) => {
   try {
     const { featured, available } = req.query;
 
-   const filter = { isAvailable: true };
+    const filter = { isAvailable: true };
 
     // Validate query parameters
     if (featured !== undefined && featured !== "true") {
@@ -155,7 +155,7 @@ router.put("/:id", protect, admin, async (req, res) => {
       req.params.id,
       { $set: menuData },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       }
     );

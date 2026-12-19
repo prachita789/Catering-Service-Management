@@ -247,7 +247,7 @@ const BookingCard = ({
       <div className="border-t border-outline pt-4">
         <p className="text-xs text-muted mb-1">Total booking value</p>
 
-        <p className="font-heading text-2xl font-semibold text-primary">
+        <p className="font-sans text-xl font-semibold tabular-nums text-ink">
           {formatCurrency(booking.totalPrice)}
         </p>
       </div>
@@ -708,7 +708,7 @@ useEffect(() => {
             <div className="bg-canvas rounded-lg border border-outline p-4">
               <p className="text-sm text-muted">Total booking value</p>
 
-              <p className="font-heading text-2xl font-semibold text-primary">
+              <p className="font-sans text-xl font-semibold tabular-nums text-ink">
                 {formatCurrency(selectedBooking.totalPrice)}
               </p>
             </div>

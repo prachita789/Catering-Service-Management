@@ -7,6 +7,13 @@ import { useMenuDraft } from "../context/useMenuDraft";
 
 const MIN_ADVANCE_DAYS = 3;
 
+// Reusable indicator for required fields
+const requiredMark = (
+  <span className="text-red-700" aria-hidden="true">
+    *
+  </span>
+);
+
 const MIN_ADVANCE_MESSAGE = `Bookings need at least ${MIN_ADVANCE_DAYS} calendar days' notice.`;
 
 function getMinEventDate(now = Date.now()) {
@@ -253,9 +260,8 @@ const BookingForm = () => {
   // Inline field validation
   const phoneError =
     touched.phone && !/^[6-9]\d{9}$/.test(form.phone)
-      ? "Please enter a valid 10-digit Indian mobile number."
+      ? "Please enter a valid mobile number."
       : "";
-
   const guestsError =
     touched.guests && !validGuestCount
       ? "Enter a whole number between 10 and 1,000."
@@ -475,6 +481,9 @@ const BookingForm = () => {
             Tell us about your occasion and create your perfect catering
             experience.
           </p>
+          <p className="text-sm text-muted mt-3">
+            Fields marked with {requiredMark} are required.
+          </p>
         </div>
       </section>
 
@@ -500,7 +509,7 @@ const BookingForm = () => {
                 {/* Full Name */}
                 <div>
                   <label htmlFor="fullName" className="form-label">
-                    Full name
+                   Full name {requiredMark}
                   </label>
 
                   <input
@@ -542,7 +551,7 @@ const BookingForm = () => {
                 {/* Mobile Number */}
                 <div>
                   <label htmlFor="phone" className="form-label">
-                    Mobile number
+                    Mobile number {requiredMark}
                   </label>
 
                   <div className="flex items-stretch gap-2">
@@ -604,7 +613,7 @@ const BookingForm = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
                     <label htmlFor="eventType" className="form-label">
-                      Event type
+                      Event type {requiredMark}
                     </label>
 
                     <select
@@ -626,7 +635,7 @@ const BookingForm = () => {
 
                   <div>
                     <label htmlFor="eventDate" className="form-label">
-                      Event date
+                      Event date {requiredMark}
                     </label>
 
                     <input
@@ -717,7 +726,7 @@ const BookingForm = () => {
                     {/* Event Start Time */}
                     <div>
                       <label htmlFor="eventStartTime" className="form-label">
-                        Event start time
+                        Event start time {requiredMark}
                       </label>
 
                       <input
@@ -749,7 +758,7 @@ const BookingForm = () => {
                     {/* Event End Time */}
                     <div>
                       <label htmlFor="eventEndTime" className="form-label">
-                        Event end time
+                        Event end time {requiredMark}
                       </label>
 
                       <input
@@ -782,7 +791,7 @@ const BookingForm = () => {
                   {/* Food Service Time */}
                   <div>
                     <label htmlFor="foodServiceTime" className="form-label">
-                      Food service time
+                      Food service time {requiredMark}
                     </label>
 
                     <input
@@ -827,7 +836,7 @@ const BookingForm = () => {
                       className="w-4 h-4 text-secondary"
                       aria-hidden="true"
                     />
-                    Number of guests
+                    Number of guests {requiredMark}
                   </label>
 
                   <input
@@ -869,7 +878,7 @@ const BookingForm = () => {
                       className="w-4 h-4 text-secondary"
                       aria-hidden="true"
                     />
-                    Venue / Address
+                    Venue / Address {requiredMark}
                   </label>
 
                   <input
@@ -888,7 +897,6 @@ const BookingForm = () => {
                 <div>
                   <label htmlFor="notes" className="form-label">
                     Additional notes
-                    <span className="text-muted font-normal"> (optional)</span>
                   </label>
 
                   <textarea
@@ -914,8 +922,13 @@ const BookingForm = () => {
                   className="w-5 h-5 text-secondary"
                   aria-hidden="true"
                 />
-                Your menu
+                Your menu {requiredMark}
               </legend>
+              {(!ready || !canSelect) && (
+                <p role="status" className="form-helper">
+                  Your booking session is not ready.
+                </p>
+              )}
 
               {/* Loading State */}
               {menuLoading && (
@@ -1092,7 +1105,7 @@ const BookingForm = () => {
                   <dt className="font-semibold">Estimated total</dt>
 
                   <dd
-                    className="font-heading text-2xl sm:text-3xl font-semibold text-primary"
+                    className="font-sans text-xl font-semibold tabular-nums text-ink"
                     aria-live="polite"
                   >
                     {estimatedTotal !== null
@@ -1153,24 +1166,14 @@ const BookingForm = () => {
             </section>
 
             {/* Submit Button */}
-            <div className="space-y-2">
+            <div>
               <button
                 type="submit"
                 disabled={Boolean(submitDisabledReason)}
-                aria-describedby="booking-submit-helper"
                 className="btn btn-primary w-full"
               >
                 {loading ? "Submitting..." : "Submit Booking Request"}
               </button>
-
-              <p
-                id="booking-submit-helper"
-                className="text-sm text-muted text-center"
-                aria-live="polite"
-              >
-                {submitDisabledReason ||
-                  "Review your details, then submit your booking request."}
-              </p>
             </div>
           </div>
         </form>

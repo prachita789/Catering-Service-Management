@@ -255,7 +255,11 @@ export default function AdminDashboard() {
   const [overview, setOverview] = useState(null);
   const [bookings, setBookings] = useState([]);
   const [bookingStatusFilter, setBookingStatusFilter] = useState("");
-  const [bookingDateFilter, setBookingDateFilter] = useState("");
+  const [bookingDateInput, setBookingDateInput] = useState("");
+
+  const bookingDateFilter = /^[1-9]\d{3}-\d{2}-\d{2}$/.test(bookingDateInput)
+    ? bookingDateInput
+    : "";
   const [bookingPagination, setBookingPagination] = useState({
     page: 1,
     per: 5,
@@ -756,9 +760,9 @@ export default function AdminDashboard() {
             <input
               id="bookingDateFilter"
               type="date"
-              value={bookingDateFilter}
-              onChange={(e) => setBookingDateFilter(e.target.value)}
-              disabled={loading || updatingBooking !== null}
+              value={bookingDateInput}
+              onChange={(e) => setBookingDateInput(e.target.value)}
+              disabled={updatingBooking !== null}
               className="form-input"
             />
           </div>
@@ -768,11 +772,11 @@ export default function AdminDashboard() {
             disabled={
               loading ||
               updatingBooking !== null ||
-              (!bookingStatusFilter && !bookingDateFilter)
+              (!bookingStatusFilter && !bookingDateInput)
             }
             onClick={() => {
               setBookingStatusFilter("");
-              setBookingDateFilter("");
+              setBookingDateInput("");
             }}
             className="btn btn-outline"
           >
@@ -818,7 +822,18 @@ export default function AdminDashboard() {
                 <Badge label={b.status} color={statusColor(b.status)} />
               </td>
               <td className="py-3 px-3">
-                <div className="flex gap-1 flex-wrap">
+                <div
+                  className="
+    flex w-28 flex-col gap-2
+    xl:w-max xl:flex-row xl:items-start xl:gap-3
+    [&_button]:min-h-11
+    [&_button]:w-28
+    [&_button]:whitespace-nowrap
+    [&_span]:max-w-28
+    [&_span]:text-center
+    [&_span]:whitespace-normal
+  "
+                >
                   <button
                     type="button"
                     onClick={() => setSelectedBooking(b)}
@@ -991,7 +1006,7 @@ export default function AdminDashboard() {
               <div className="bg-canvas border border-outline rounded-lg p-4">
                 <p className="text-sm text-muted">Total booking value</p>
 
-                <p className="font-heading text-2xl font-semibold text-primary">
+                <p className="font-sans text-xl font-semibold tabular-nums text-ink">
                   {Number.isFinite(selectedBooking.totalPrice)
                     ? `₹${selectedBooking.totalPrice.toLocaleString("en-IN")}`
                     : "Unavailable"}

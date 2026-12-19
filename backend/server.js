@@ -13,6 +13,11 @@ dotenv.config();
 
 const app = express();
 
+// Trust the reverse proxy when running on Render
+if (process.env.RENDER === "true") {
+  app.set("trust proxy", 1);
+}
+
 // Allowed frontend origins
 const allowedOrigins = [
   ...(process.env.NODE_ENV !== "production"

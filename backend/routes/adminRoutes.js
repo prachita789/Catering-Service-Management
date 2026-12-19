@@ -327,7 +327,7 @@ router.patch("/bookings/:id/status", protect, admin, async (req, res) => {
     const updatedBooking = await Booking.findOneAndUpdate(
       filter,
       { $set: changes },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
 
     if (!updatedBooking) {

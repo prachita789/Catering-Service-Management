@@ -467,7 +467,7 @@ router.delete("/:id", protect, customer, async (req, res) => {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       }
     );
